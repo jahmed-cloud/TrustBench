@@ -80,7 +80,7 @@ export function adminRouter() {
     const logoutUrls = req.body?.signOutIdp ? await idpLogoutUrls(req) : [];
     const result = await resetLab(mode);
     req.session.destroy(() => {
-      res.clearCookie('sso_lab_sid', { path: '/', secure: cfg().secureCookies, sameSite: cfg().secureCookies ? 'none' : 'lax' });
+      res.clearCookie('trustbench_sid', { path: '/', secure: cfg().secureCookies, sameSite: cfg().secureCookies ? 'none' : 'lax' });
       res.json({ ok: true, mode, ...result, next: logoutUrls[0]?.url ?? null, idpLogoutUrls: logoutUrls });
     });
   });

@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS certs (
 
 export function openDb(file?: string) {
   const c = cfg();
-  const path = file ?? (c.dbFile || join(c.dataDir, 'sso-lab.db'));
+  const path = file ?? (c.dbFile || join(c.dataDir, 'trustbench.db'));
   if (path !== ':memory:') mkdirSync(c.dataDir, { recursive: true });
   db = new DatabaseSync(path);
   db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;');

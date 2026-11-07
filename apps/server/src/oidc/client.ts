@@ -24,7 +24,7 @@ export function clientCertId(slug: string) {
 }
 
 export function clientCert(slug: string) {
-  const c = getOrCreateCert(clientCertId(slug), 'oidc-client', `sso-lab-${slug}-client`);
+  const c = getOrCreateCert(clientCertId(slug), 'oidc-client', `trustbench-${slug}-client`);
   return { ...c, info: certInfo(c.certPem) };
 }
 

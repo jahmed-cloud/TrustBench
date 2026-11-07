@@ -44,7 +44,7 @@ export function createApp() {
 
   app.use(
     session({
-      name: 'sso_lab_sid',
+      name: 'trustbench_sid',
       secret: sessionSecret(),
       store: new SqliteSessionStore(),
       resave: false,

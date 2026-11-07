@@ -1,5 +1,5 @@
 {
-  "name": "sso-lab-api",
+  "name": "trustbench-api",
   "version": "1.0.0",
   "private": true,
   "type": "module",

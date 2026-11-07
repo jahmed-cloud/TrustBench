@@ -39,7 +39,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <div className="flex items-center gap-2 px-4 py-4">
           <div className="grid h-9 w-9 place-items-center rounded-lg bg-indigo-600 text-lg text-white">🔐</div>
           <div>
-            <div className="font-bold text-slate-900">SSO Lab</div>
+            <div className="font-bold text-slate-900">TrustBench</div>
             <div className="text-xs text-slate-500">Entra ID · OIDC · SAML · Kerberos · SCIM</div>
           </div>
         </div>

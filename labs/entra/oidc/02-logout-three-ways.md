@@ -33,7 +33,7 @@ checks:
 
 After sign-in there are **two sessions**:
 
-1. The **application session** - the lab's cookie `sso_lab_sid`.
+1. The **application session** - the lab's cookie `trustbench_sid`.
 2. The **IdP session** - Entra's cookies on `login.microsoftonline.com`.
 
 "Logout" can end one or both of them, and other apps share the IdP session.

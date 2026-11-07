@@ -49,7 +49,7 @@ export function samlRouter() {
     const conn = samlConn(String(req.params.slug));
     const { saml, encryption, signing } = buildSaml(conn, { signRequests: true, requireIdpCert: false });
     const xml = saml.generateServiceProviderMetadata(encryption.certPem, signing.certPem);
-    if (req.query.download) res.attachment(`sso-lab-${conn.slug}-sp-metadata.xml`);
+    if (req.query.download) res.attachment(`trustbench-${conn.slug}-sp-metadata.xml`);
     res.type('application/samlmetadata+xml').send(xml);
   });
 
@@ -218,7 +218,7 @@ export function samlRouter() {
     const conn = samlConn(String(req.params.slug));
     const certs = spCerts(conn.slug);
     const c = req.params.purpose === 'encryption' ? certs.encryption : certs.signing;
-    res.attachment(`sso-lab-${conn.slug}-${req.params.purpose === 'encryption' ? 'encryption' : 'signing'}.cer`).type('application/x-pem-file').send(c.certPem);
+    res.attachment(`trustbench-${conn.slug}-${req.params.purpose === 'encryption' ? 'encryption' : 'signing'}.cer`).type('application/x-pem-file').send(c.certPem);
   });
 
   r.post('/api/saml/:slug/import-metadata', express.json({ limit: '2mb' }), async (req: Request, res: Response) => {

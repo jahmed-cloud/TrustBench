@@ -16,7 +16,7 @@ export function generateSelfSigned(commonName: string, years = 2) {
   cert.serialNumber = '01' + randomBytes(8).toString('hex');
   cert.validity.notBefore = new Date(Date.now() - 60_000);
   cert.validity.notAfter = new Date(Date.now() + years * 365 * 24 * 3600_000);
-  const attrs = [{ name: 'commonName', value: commonName }, { name: 'organizationName', value: 'SSO Lab' }];
+  const attrs = [{ name: 'commonName', value: commonName }, { name: 'organizationName', value: 'TrustBench' }];
   cert.setSubject(attrs);
   cert.setIssuer(attrs);
   cert.setExtensions([

@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
-# SSO Lab - creates, inspects and removes the Entra ID objects the labs use.
+# TrustBench - creates, inspects and removes the Entra ID objects the labs use.
 # Runs inside the official azure-cli image (az + jq):
 #
 #   docker compose --profile tools run --rm entra-tools bootstrap   # create apps, write /bootstrap/entra.json
 #   docker compose --profile tools run --rm entra-tools status      # list what exists
-#   docker compose --profile tools run --rm entra-tools teardown    # delete everything tagged "sso-lab" (asks first)
+#   docker compose --profile tools run --rm entra-tools teardown    # delete everything tagged "trustbench" (asks first)
 #
-# Everything created is tagged "sso-lab", so teardown only ever touches lab objects.
+# Everything created is tagged "trustbench", so teardown only ever touches lab objects.
 set -euo pipefail
 
 CMD="${1:-help}"
 BASE="${PUBLIC_BASE_URL:-https://localhost:8443}"
 OUT="/bootstrap/entra.json"
-TAG="sso-lab"
+TAG="trustbench"
 GRAPH="https://graph.microsoft.com/v1.0"
 GRAPH_APP="00000003-0000-0000-c000-000000000000"
 SAML_TEMPLATE="8adf8e6e-67b2-4cf2-a259-e3dc5476c621" # "Non-gallery application" template
-SAML_ENTITY_ID="urn:sso-lab:sp:entra-saml"
+SAML_ENTITY_ID="urn:trustbench:sp:entra-saml"
 
 say() { printf '\n\033[1;34m==>\033[0m %s\n' "$*"; }
 info() { printf '    %s\n' "$*"; }
@@ -90,20 +90,20 @@ bootstrap() {
   [[ -n $G_USER_READ && -n $G_OPENID ]] || die "Could not read the Microsoft Graph permission IDs."
 
   # ---------------------------------------------------------------- 1. API
-  say "1/3 Creating the API app registration: SSO Lab - API"
+  say "1/3 Creating the API app registration: TrustBench - API"
   local S_READ S_WRITE R_READALL R_WRITEALL
   S_READ=$(uuid); S_WRITE=$(uuid); R_READALL=$(uuid); R_WRITEALL=$(uuid)
   local api_body api API_OID API_APPID API_SP API_SECRET
   api_body=$(jq -n --arg tag "$TAG" --arg sr "$S_READ" --arg sw "$S_WRITE" --arg g "$GRAPH_APP" --arg gur "$G_USER_READ" \
     --argjson r1 "$(role "$R_READALL" Lab.Read.All 'Read all lab data' 'App-only read access (client credentials).' Application)" \
     --argjson r2 "$(role "$R_WRITEALL" Lab.Write.All 'Write all lab data' 'App-only write access (client credentials).' Application)" '{
-      displayName: "SSO Lab - API", signInAudience: "AzureADMyOrg", tags: [$tag],
+      displayName: "TrustBench - API", signInAudience: "AzureADMyOrg", tags: [$tag],
       api: { requestedAccessTokenVersion: 2, oauth2PermissionScopes: [
         { id: $sr, value: "Lab.Read", type: "User", isEnabled: true,
-          adminConsentDisplayName: "Read lab data", adminConsentDescription: "Read SSO Lab data as the signed-in user.",
-          userConsentDisplayName: "Read lab data", userConsentDescription: "Read SSO Lab data on your behalf." },
+          adminConsentDisplayName: "Read lab data", adminConsentDescription: "Read TrustBench data as the signed-in user.",
+          userConsentDisplayName: "Read lab data", userConsentDescription: "Read TrustBench data on your behalf." },
         { id: $sw, value: "Lab.Write", type: "Admin", isEnabled: true,
-          adminConsentDisplayName: "Change lab data", adminConsentDescription: "Change SSO Lab data as the signed-in user." } ] },
+          adminConsentDisplayName: "Change lab data", adminConsentDescription: "Change TrustBench data as the signed-in user." } ] },
       appRoles: [ $r1, $r2 ],
       requiredResourceAccess: [ { resourceAppId: $g, resourceAccess: [ { id: $gur, type: "Scope" } ] } ]
     }')
@@ -111,11 +111,11 @@ bootstrap() {
   API_OID=$(jq -r .id <<<"$api"); API_APPID=$(jq -r .appId <<<"$api")
   retry graph PATCH "/applications/$API_OID" "{\"identifierUris\":[\"api://$API_APPID\"]}" >/dev/null
   API_SP=$(retry graph POST /servicePrincipals "{\"appId\":\"$API_APPID\",\"tags\":[\"$TAG\",\"WindowsAzureActiveDirectoryIntegratedApp\"]}" | jq -r .id)
-  API_SECRET=$(retry graph POST "/applications/$API_OID/addPassword" '{"passwordCredential":{"displayName":"sso-lab on-behalf-of"}}' | jq -r .secretText)
+  API_SECRET=$(retry graph POST "/applications/$API_OID/addPassword" '{"passwordCredential":{"displayName":"trustbench on-behalf-of"}}' | jq -r .secretText)
   info "appId $API_APPID  (scopes api://$API_APPID/Lab.Read, Lab.Write; app roles Lab.Read.All, Lab.Write.All)"
 
   # ---------------------------------------------------------------- 2. web app
-  say "2/3 Creating the web app registration: SSO Lab - web"
+  say "2/3 Creating the web app registration: TrustBench - web"
   local A_ADMIN A_EDITOR A_VIEWER web_body web WEB_OID WEB_APPID WEB_SP WEB_SECRET
   A_ADMIN=$(uuid); A_EDITOR=$(uuid); A_VIEWER=$(uuid)
   web_body=$(jq -n --arg tag "$TAG" --arg cb "$BASE/oidc/entra/callback" --arg lo "$BASE/oidc/entra/logged-out" --arg fc "$BASE/oidc/entra/frontchannel-logout" \
@@ -124,7 +124,7 @@ bootstrap() {
     --argjson ra "$(role "$A_ADMIN" Lab.Admin 'Lab Admin' 'Full access to the lab protected area.' User)" \
     --argjson re "$(role "$A_EDITOR" Lab.Editor 'Lab Editor' 'Editor area.' User)" \
     --argjson rv "$(role "$A_VIEWER" Lab.Viewer 'Lab Viewer' 'Read-only area.' User)" '{
-      displayName: "SSO Lab - web", signInAudience: "AzureADMyOrg", tags: [$tag],
+      displayName: "TrustBench - web", signInAudience: "AzureADMyOrg", tags: [$tag],
       isFallbackPublicClient: true,
       groupMembershipClaims: "SecurityGroup",
       web: { redirectUris: [$cb, $lo], logoutUrl: $fc,
@@ -138,15 +138,15 @@ bootstrap() {
   web=$(graph POST /applications "$web_body")
   WEB_OID=$(jq -r .id <<<"$web"); WEB_APPID=$(jq -r .appId <<<"$web")
   WEB_SP=$(retry graph POST /servicePrincipals "{\"appId\":\"$WEB_APPID\",\"tags\":[\"$TAG\",\"WindowsAzureActiveDirectoryIntegratedApp\"]}" | jq -r .id)
-  WEB_SECRET=$(retry graph POST "/applications/$WEB_OID/addPassword" '{"passwordCredential":{"displayName":"sso-lab web"}}' | jq -r .secretText)
+  WEB_SECRET=$(retry graph POST "/applications/$WEB_OID/addPassword" '{"passwordCredential":{"displayName":"trustbench web"}}' | jq -r .secretText)
   retry graph POST "/servicePrincipals/$WEB_SP/appRoleAssignedTo" "{\"principalId\":\"$ME\",\"resourceId\":\"$WEB_SP\",\"appRoleId\":\"$A_ADMIN\"}" >/dev/null \
-    && info "Assigned you the Lab.Admin app role" || warn "Could not assign you Lab.Admin - do it under Enterprise apps → SSO Lab - web → Users and groups."
+    && info "Assigned you the Lab.Admin app role" || warn "Could not assign you Lab.Admin - do it under Enterprise apps → TrustBench - web → Users and groups."
   info "appId $WEB_APPID  (redirect + logout URLs, app roles, public client flows, optional claims)"
 
   # ---------------------------------------------------------------- 3. SAML enterprise app
-  say "3/3 Creating the SAML enterprise app: SSO Lab - SAML (non-gallery template)"
+  say "3/3 Creating the SAML enterprise app: TrustBench - SAML (non-gallery template)"
   local inst SAML_OID SAML_APPID SAML_SP roles saml_patch thumb S_ADMIN S_EDITOR S_VIEWER
-  inst=$(graph POST "/applicationTemplates/$SAML_TEMPLATE/instantiate" '{"displayName":"SSO Lab - SAML"}')
+  inst=$(graph POST "/applicationTemplates/$SAML_TEMPLATE/instantiate" '{"displayName":"TrustBench - SAML"}')
   SAML_OID=$(jq -r '.application.id // .application.objectId' <<<"$inst")
   SAML_APPID=$(jq -r '.application.appId' <<<"$inst")
   SAML_SP=$(jq -r '.servicePrincipal.id // .servicePrincipal.objectId' <<<"$inst")
@@ -161,7 +161,7 @@ bootstrap() {
     '{identifierUris:[$e], web:{redirectUris:[$acs], logoutUrl:$slo}, appRoles:$roles, tags:[$tag]}')
   retry graph PATCH "/applications/$SAML_OID" "$saml_patch" >/dev/null
   retry graph PATCH "/servicePrincipals/$SAML_SP" "{\"preferredSingleSignOnMode\":\"saml\",\"loginUrl\":\"$BASE/saml/entra-saml/login\",\"tags\":[\"$TAG\",\"WindowsAzureActiveDirectoryCustomSingleSignOnApplication\",\"WindowsAzureActiveDirectoryIntegratedApp\"]}" >/dev/null
-  thumb=$(retry graph POST "/servicePrincipals/$SAML_SP/addTokenSigningCertificate" "{\"displayName\":\"CN=SSO Lab SAML signing\",\"endDateTime\":\"$(in_two_years)\"}" | jq -r .thumbprint)
+  thumb=$(retry graph POST "/servicePrincipals/$SAML_SP/addTokenSigningCertificate" "{\"displayName\":\"CN=TrustBench SAML signing\",\"endDateTime\":\"$(in_two_years)\"}" | jq -r .thumbprint)
   retry graph PATCH "/servicePrincipals/$SAML_SP" "{\"preferredTokenSigningKeyThumbprint\":\"$thumb\"}" >/dev/null
   retry graph POST "/servicePrincipals/$SAML_SP/appRoleAssignedTo" "{\"principalId\":\"$ME\",\"resourceId\":\"$SAML_SP\",\"appRoleId\":\"$S_ADMIN\"}" >/dev/null \
     && info "Assigned you the Lab.Admin app role" || warn "Could not assign you to the SAML app - do it under Users and groups."
@@ -174,7 +174,7 @@ bootstrap() {
   az ad app permission admin-consent --id "$API_APPID" --only-show-errors || consent_ok=0
   az ad app permission admin-consent --id "$WEB_APPID" --only-show-errors || consent_ok=0
   if [[ $consent_ok -eq 1 ]]; then
-    info "Admin consent granted for SSO Lab - API (Graph User.Read) and SSO Lab - web (Graph, Lab.Read/Write, Lab.Read.All)."
+    info "Admin consent granted for TrustBench - API (Graph User.Read) and TrustBench - web (Graph, Lab.Read/Write, Lab.Read.All)."
   else
     warn "Admin consent failed (missing admin role?). Grant it in App registrations → <app> → API permissions → Grant admin consent."
   fi

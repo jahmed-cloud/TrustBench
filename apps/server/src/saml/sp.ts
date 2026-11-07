@@ -18,8 +18,8 @@ function cacheFor(slug: string) {
 }
 
 export function spCerts(slug: string) {
-  const signing = getOrCreateCert(`saml-signing:${slug}`, 'saml-signing', `sso-lab-${slug}-sp-signing`);
-  const encryption = getOrCreateCert(`saml-encryption:${slug}`, 'saml-encryption', `sso-lab-${slug}-sp-encryption`);
+  const signing = getOrCreateCert(`saml-signing:${slug}`, 'saml-signing', `trustbench-${slug}-sp-signing`);
+  const encryption = getOrCreateCert(`saml-encryption:${slug}`, 'saml-encryption', `trustbench-${slug}-sp-encryption`);
   return { signing, encryption };
 }
 

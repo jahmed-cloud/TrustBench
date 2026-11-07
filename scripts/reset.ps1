@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Reset the SSO Lab from the command line (same as the "Reset lab" button).
+  Reset TrustBench from the command line (same as the "Reset lab" button).
 
 .PARAMETER Factory
   Also delete connections, generated certificates, the RBAC policy and the SCIM token, then

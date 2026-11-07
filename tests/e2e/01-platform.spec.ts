@@ -11,7 +11,7 @@ test('stack is healthy and the UI loads', async ({ page, request }) => {
   const services = (await (await request.get('/api/services')).json()) as Array<{ name: string; ok: boolean }>;
   for (const name of ['lab-api', 'kdc', 'krb-app', 'krb-client']) expect(services.find((s) => s.name === name)?.ok, name).toBeTruthy();
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'SSO Lab', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'TrustBench', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /Reset lab/ })).toBeVisible();
   const labs = (await (await request.get('/api/labs')).json()) as unknown[];
   expect(labs.length).toBeGreaterThan(10);

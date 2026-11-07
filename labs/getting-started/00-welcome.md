@@ -20,9 +20,9 @@ checks:
     hint: Header → "Reset lab" → Reset lab state.
 ---
 
-# Welcome to SSO Lab
+# Welcome to TrustBench
 
-SSO Lab is a workbench for **configuring** single sign-on and **seeing** what each protocol actually does. You configure an identity provider (IdP) - Microsoft Entra ID first, plus an offline Keycloak - and this lab plays the application: an OIDC relying party, an OAuth 2.0 client and API, a SAML service provider, a Kerberos-protected web service and a SCIM provisioning target.
+TrustBench is a workbench for **configuring** single sign-on and **seeing** what each protocol actually does. You configure an identity provider (IdP) - Microsoft Entra ID first, plus an offline Keycloak - and this lab plays the application: an OIDC relying party, an OAuth 2.0 client and API, a SAML service provider, a Kerberos-protected web service and a SCIM provisioning target.
 
 ## What runs on your machine
 

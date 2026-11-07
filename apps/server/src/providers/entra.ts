@@ -47,7 +47,7 @@ export const entra: ProviderAdapter = {
       { label: 'App roles', value: 'Lab.Admin, Lab.Editor, Lab.Viewer (Allowed member types: Users/Groups)', where: `${APP_REG} → App roles → Create app role; then assign users in Enterprise applications → Users and groups`, kind: 'text' },
       { label: 'Optional claims (ID token)', value: 'email, login_hint, groups (Token configuration)', where: `${APP_REG} → Token configuration`, kind: 'text' },
       ...(c.apiAppId
-        ? [{ label: 'API permission to the Lab API', value: c.apiScope || `api://${c.apiAppId}/Lab.Read`, where: `${APP_REG} → API permissions → Add → My APIs → SSO Lab - API`, kind: 'text' as const }]
+        ? [{ label: 'API permission to the Lab API', value: c.apiScope || `api://${c.apiAppId}/Lab.Read`, where: `${APP_REG} → API permissions → Add → My APIs → TrustBench - API`, kind: 'text' as const }]
         : []),
     ],
   },

@@ -104,7 +104,7 @@ export function scimRouter() {
     const presented = Buffer.from(header.startsWith('Bearer ') ? header.slice(7).trim() : '');
     const expected = Buffer.from(scimToken());
     if (presented.length !== expected.length || !timingSafeEqual(presented, expected)) {
-      res.set('WWW-Authenticate', 'Bearer realm="sso-lab-scim"');
+      res.set('WWW-Authenticate', 'Bearer realm="trustbench-scim"');
       return scimError(res, new ScimError(401, header ? 'Invalid bearer token (copy the Secret Token from the lab SCIM page)' : 'Missing "Authorization: Bearer <token>"'));
     }
     next();
@@ -249,7 +249,7 @@ export function scimRouter() {
     for (const step of steps) {
       const resp = await fetch(`http://127.0.0.1:${cfg().port}/scim/v2${sub(step.path)}`, {
         method: step.method,
-        headers: { authorization: `Bearer ${scimToken()}`, 'content-type': 'application/scim+json', 'user-agent': 'SSO-Lab-Demo (Entra-shaped sequence)' },
+        headers: { authorization: `Bearer ${scimToken()}`, 'content-type': 'application/scim+json', 'user-agent': 'TrustBench-Demo (Entra-shaped sequence)' },
         body: step.body ? sub(JSON.stringify(step.body)) : undefined,
       });
       const json: any = resp.status === 204 ? null : await resp.json().catch(() => null);

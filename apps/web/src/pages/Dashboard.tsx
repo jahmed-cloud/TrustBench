@@ -31,7 +31,7 @@ export function Dashboard() {
     <div>
       <StatusBanner />
       <PageHeader
-        title="SSO Lab"
+        title="TrustBench"
         subtitle="Configure single sign-on against Microsoft Entra ID (and an offline Keycloak), run every flow, and see exactly what goes over the wire. Break things on purpose, read the error, fix it - then reset with one click."
         actions={
           <Link className="btn-primary" to="/labs">

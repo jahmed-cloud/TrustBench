@@ -46,7 +46,7 @@ OpenID Connect (OIDC) is a sign-in layer on top of OAuth 2.0. The app (the *rely
 In the [Entra admin center](https://entra.microsoft.com):
 
 1. **Identity → Applications → App registrations → New registration**.
-2. Name: `SSO Lab - web`.
+2. Name: `TrustBench - web`.
 3. Supported account types: **Accounts in this organizational directory only**.
 4. Redirect URI: platform **Web**, value `https://localhost:8443/oidc/entra/callback`.
 5. Click **Register**.

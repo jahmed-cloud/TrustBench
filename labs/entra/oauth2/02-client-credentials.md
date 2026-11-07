@@ -31,14 +31,14 @@ Daemons, scheduled jobs and back-end services call APIs **as themselves** - ther
 
 ## 1. Define the application permission on the API
 
-**SSO Lab - API → App roles → Create app role**:
+**TrustBench - API → App roles → Create app role**:
 
 - Display name `Read all lab data`, **Allowed member types: Applications**, value `Lab.Read.All`
 - Optionally `Lab.Write.All` the same way
 
 ## 2. Grant it to the client
 
-**SSO Lab - web → API permissions → Add a permission → My APIs → SSO Lab - API → Application permissions → Lab.Read.All**, then **Grant admin consent**. Application permissions always need admin consent; there is no user to ask.
+**TrustBench - web → API permissions → Add a permission → My APIs → TrustBench - API → Application permissions → Lab.Read.All**, then **Grant admin consent**. Application permissions always need admin consent; there is no user to ask.
 
 ## 3. Get a token
 

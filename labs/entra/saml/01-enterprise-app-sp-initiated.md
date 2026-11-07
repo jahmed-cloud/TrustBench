@@ -35,7 +35,7 @@ In SAML the application is the **service provider (SP)** and Entra is the **iden
 ## 1. Create the enterprise application
 
 1. **Enterprise applications → New application → Create your own application**.
-2. Name `SSO Lab - SAML`, choose **Integrate any other application you don't find in the gallery (Non-gallery)**.
+2. Name `TrustBench - SAML`, choose **Integrate any other application you don't find in the gallery (Non-gallery)**.
 3. Open **Single sign-on → SAML**.
 
 ## 2. Basic SAML configuration
@@ -44,7 +44,7 @@ Copy these from [Connections → entra-saml](/connections?edit=entra-saml) or fr
 
 | Entra field | Value |
 |---|---|
-| Identifier (Entity ID) | `urn:sso-lab:sp:entra-saml` |
+| Identifier (Entity ID) | `urn:trustbench:sp:entra-saml` |
 | Reply URL (ACS URL) | `https://localhost:8443/saml/entra-saml/acs` |
 | Sign on URL | `https://localhost:8443/saml/entra-saml/login` |
 | Logout URL | `https://localhost:8443/saml/entra-saml/slo` |

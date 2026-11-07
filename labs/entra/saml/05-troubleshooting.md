@@ -35,7 +35,7 @@ There are two kinds of SAML failure:
 
 ## Drill 1 - Entity ID mismatch (AADSTS700016)
 
-On [Connections → entra-saml](/connections?edit=entra-saml), change **SP Entity ID** to `urn:sso-lab:sp:typo` and sign in. Entra answers **AADSTS700016**: the application with identifier `urn:sso-lab:sp:typo` was not found in the tenant. Change it back.
+On [Connections → entra-saml](/connections?edit=entra-saml), change **SP Entity ID** to `urn:trustbench:sp:typo` and sign in. Entra answers **AADSTS700016**: the application with identifier `urn:trustbench:sp:typo` was not found in the tenant. Change it back.
 
 ## Drill 2 - Reply URL mismatch (AADSTS50011)
 

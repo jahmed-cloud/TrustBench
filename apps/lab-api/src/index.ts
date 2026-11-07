@@ -146,7 +146,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
   if (route === 'GET /healthz') return send(res, 200, { ok: true });
   if (route === 'GET /' || route === 'GET /public') {
     return send(res, 200, {
-      name: 'SSO Lab protected API',
+      name: 'TrustBench protected API',
       endpoints: {
         'GET /public': 'no token needed',
         'GET /data': 'delegated scope Lab.Read OR app role Lab.Read.All',

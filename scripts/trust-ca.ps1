@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Trust the SSO Lab's local HTTPS certificate authority (Caddy "tls internal") for the current user.
+  Trust TrustBench's local HTTPS certificate authority (Caddy "tls internal") for the current user.
 
 .DESCRIPTION
   The lab serves https://localhost:8443 with a certificate issued by a CA that Caddy created inside

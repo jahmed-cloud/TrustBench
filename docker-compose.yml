@@ -1,7 +1,7 @@
-name: sso-lab
+name: trustbench
 
 x-internal: &internal
-  INTERNAL_TOKEN: ${INTERNAL_TOKEN:-sso-lab-internal-dev-token}
+  INTERNAL_TOKEN: ${INTERNAL_TOKEN:-trustbench-internal-dev-token}
   SERVER_INTERNAL_URL: http://server:3000
 
 x-krb: &krb
@@ -145,7 +145,7 @@ services:
     ports:
       - "127.0.0.1:8180:8080"
     volumes:
-      - ./infra/keycloak/realm-sso-lab.json:/opt/keycloak/data/import/realm-sso-lab.json:ro
+      - ./infra/keycloak/realm-trustbench.json:/opt/keycloak/data/import/realm-trustbench.json:ro
     networks: [labnet]
 
   # Entra ID bootstrap / teardown helper (Azure CLI + Microsoft Graph)

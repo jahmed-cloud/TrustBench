@@ -31,7 +31,7 @@ browser → web app ──(token aud=API)──► lab-api ──(OBO: assertion
 
 ## 1. Give the API credentials and permissions
 
-On **SSO Lab - API**:
+On **TrustBench - API**:
 
 1. **Certificates & secrets → New client secret**. Copy the value.
 2. **API permissions → Microsoft Graph → Delegated → User.Read**, then **Grant admin consent**. Without consent, OBO fails with AADSTS65001 because the API cannot show a consent prompt.

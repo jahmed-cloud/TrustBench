@@ -11,6 +11,6 @@ seedDefaults();
 scimToken();
 
 createApp().listen(c.port, () => {
-  console.log(`SSO Lab server listening on :${c.port} - open ${c.publicBaseUrl}`);
+  console.log(`TrustBench server listening on :${c.port} - open ${c.publicBaseUrl}`);
   trace({ protocol: 'admin', step: 'server.start', level: 'info', summary: `Lab server started (${c.publicBaseUrl})` });
 });

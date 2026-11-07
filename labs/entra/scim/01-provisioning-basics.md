@@ -55,7 +55,7 @@ Refresh the SCIM page: the **Tenant URL** now shows `https://<random>.trycloudfl
 
 ## 3. Configure Entra
 
-1. **Enterprise applications → New application → Create your own → Non-gallery**, name `SSO Lab - SCIM`.
+1. **Enterprise applications → New application → Create your own → Non-gallery**, name `TrustBench - SCIM`.
 2. **Provisioning → Get started → Mode: Automatic**.
 3. **Tenant URL** and **Secret Token** from the lab, then **Test Connection**. Watch `GET /Users?filter=…` arrive.
 4. **Mappings → Provision Microsoft Entra ID Users**. Review the attributes: `userPrincipalName → userName`, `Switch([IsSoftDeleted]…) → active`, `mail → emails[type eq "work"].value`.

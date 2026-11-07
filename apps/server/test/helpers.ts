@@ -7,7 +7,7 @@ import { openDb } from '../src/db.ts';
 
 export function setupTestEnv() {
   process.env.DB_FILE = ':memory:';
-  process.env.DATA_DIR = mkdtempSync(join(tmpdir(), 'sso-lab-test-'));
+  process.env.DATA_DIR = mkdtempSync(join(tmpdir(), 'trustbench-test-'));
   process.env.PUBLIC_BASE_URL = 'http://localhost:3999';
   process.env.PUBLIC_DIR = join(process.env.DATA_DIR, 'no-ui');
   process.env.LABS_DIR = join(import.meta.dirname, '..', '..', '..', 'labs');

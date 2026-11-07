@@ -1,6 +1,6 @@
 {
-  "realm": "sso-lab",
-  "displayName": "SSO Lab (offline practice IdP)",
+  "realm": "trustbench",
+  "displayName": "TrustBench (offline practice IdP)",
   "enabled": true,
   "sslRequired": "none",
   "registrationAllowed": false,
@@ -52,7 +52,7 @@
       "username": "kc-admin",
       "enabled": true,
       "emailVerified": true,
-      "email": "kc-admin@sso-lab.test",
+      "email": "kc-admin@trustbench.test",
       "firstName": "Ada",
       "lastName": "Admin",
       "credentials": [
@@ -63,7 +63,7 @@
         }
       ],
       "realmRoles": [
-        "default-roles-sso-lab",
+        "default-roles-trustbench",
         "Lab.Admin"
       ],
       "groups": [
@@ -74,7 +74,7 @@
       "username": "kc-editor",
       "enabled": true,
       "emailVerified": true,
-      "email": "kc-editor@sso-lab.test",
+      "email": "kc-editor@trustbench.test",
       "firstName": "Eddie",
       "lastName": "Editor",
       "credentials": [
@@ -85,7 +85,7 @@
         }
       ],
       "realmRoles": [
-        "default-roles-sso-lab"
+        "default-roles-trustbench"
       ],
       "groups": [
         "/lab-editors",
@@ -96,7 +96,7 @@
       "username": "kc-viewer",
       "enabled": true,
       "emailVerified": true,
-      "email": "kc-viewer@sso-lab.test",
+      "email": "kc-viewer@trustbench.test",
       "firstName": "Vera",
       "lastName": "Viewer",
       "credentials": [
@@ -107,7 +107,7 @@
         }
       ],
       "realmRoles": [
-        "default-roles-sso-lab",
+        "default-roles-trustbench",
         "Lab.Viewer"
       ],
       "groups": [
@@ -118,7 +118,7 @@
       "username": "kc-norole",
       "enabled": true,
       "emailVerified": true,
-      "email": "kc-norole@sso-lab.test",
+      "email": "kc-norole@trustbench.test",
       "firstName": "Nora",
       "lastName": "Norole",
       "credentials": [
@@ -129,18 +129,18 @@
         }
       ],
       "realmRoles": [
-        "default-roles-sso-lab"
+        "default-roles-trustbench"
       ],
       "groups": [
         "/lab-everyone"
       ]
     },
     {
-      "username": "service-account-sso-lab-web",
+      "username": "service-account-trustbench-web",
       "enabled": true,
-      "serviceAccountClientId": "sso-lab-web",
+      "serviceAccountClientId": "trustbench-web",
       "realmRoles": [
-        "default-roles-sso-lab",
+        "default-roles-trustbench",
         "Lab.Read.All"
       ]
     }
@@ -299,7 +299,7 @@
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",
           "config": {
-            "included.custom.audience": "sso-lab-api",
+            "included.custom.audience": "trustbench-api",
             "access.token.claim": "true",
             "id.token.claim": "false",
             "introspection.token.claim": "true"
@@ -322,7 +322,7 @@
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",
           "config": {
-            "included.custom.audience": "sso-lab-api",
+            "included.custom.audience": "trustbench-api",
             "access.token.claim": "true",
             "id.token.claim": "false",
             "introspection.token.claim": "true"
@@ -333,13 +333,13 @@
   ],
   "clients": [
     {
-      "clientId": "sso-lab-web",
-      "name": "SSO Lab web app (OIDC)",
+      "clientId": "trustbench-web",
+      "name": "TrustBench web app (OIDC)",
       "enabled": true,
       "protocol": "openid-connect",
       "publicClient": false,
       "clientAuthenticatorType": "client-secret",
-      "secret": "sso-lab-keycloak-dev-secret",
+      "secret": "trustbench-keycloak-dev-secret",
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
       "implicitFlowEnabled": false,
@@ -400,8 +400,8 @@
       ]
     },
     {
-      "clientId": "urn:sso-lab:sp:keycloak-saml",
-      "name": "SSO Lab web app (SAML)",
+      "clientId": "urn:trustbench:sp:keycloak-saml",
+      "name": "TrustBench web app (SAML)",
       "enabled": true,
       "protocol": "saml",
       "frontchannelLogout": true,
@@ -423,7 +423,7 @@
         "saml_force_name_id_format": "false",
         "saml_assertion_consumer_url_post": "https://localhost:8443/saml/keycloak-saml/acs",
         "saml_single_logout_service_url_redirect": "https://localhost:8443/saml/keycloak-saml/slo",
-        "saml_idp_initiated_sso_url_name": "sso-lab",
+        "saml_idp_initiated_sso_url_name": "trustbench",
         "saml_idp_initiated_sso_relay_state": "/test/saml?conn=keycloak-saml"
       },
       "protocolMappers": [

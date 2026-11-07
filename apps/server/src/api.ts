@@ -68,7 +68,7 @@ export function apiRouter() {
         probe('kdc', `${c.kdcAgentUrl}/status`, internal),
         probe('krb-app', `${c.krbAppUrl}/healthz`),
         probe('krb-client', `${c.krbClientUrl}/`, internal),
-        probe('keycloak (profile test)', `${c.keycloakBackchannelUrl}/realms/sso-lab`),
+        probe('keycloak (profile test)', `${c.keycloakBackchannelUrl}/realms/trustbench`),
         probe('cloudflared (profile tunnel)', `${c.cloudflaredMetricsUrl}/quicktunnel`),
       ]),
     );
@@ -139,11 +139,11 @@ export function apiRouter() {
   });
   r.get('/api/connections/:slug/client-cert.pem', (req: Request, res: Response) => {
     const c = clientCert(String(req.params.slug));
-    res.attachment(`sso-lab-${req.params.slug}-client.cer`).type('application/x-pem-file').send(c.certPem);
+    res.attachment(`trustbench-${req.params.slug}-client.cer`).type('application/x-pem-file').send(c.certPem);
   });
   r.post('/api/connections/:slug/client-cert/rotate', (req: Request, res: Response) => {
     const slug = String(req.params.slug);
-    const c = createCert(clientCertId(slug), 'oidc-client', `sso-lab-${slug}-client`);
+    const c = createCert(clientCertId(slug), 'oidc-client', `trustbench-${slug}-client`);
     invalidateOidc(slug);
     trace({ protocol: 'oidc', connection: slug, step: 'cert.rotate', level: 'warn', summary: `New client certificate ${c.thumbprint} - upload it to the app registration before using private_key_jwt.` });
     res.json(certInfo(c.certPem));
@@ -164,7 +164,7 @@ export function apiRouter() {
     res.json(listTrace({ protocol: (req.query.protocol as string) || undefined, connection: (req.query.connection as string) || undefined, sinceId: Number(req.query.since ?? 0) || undefined, limit: Number(req.query.limit ?? 300) }));
   });
   r.get('/api/trace/export', (_req: Request, res: Response) => {
-    res.attachment(`sso-lab-trace-${new Date().toISOString().replace(/[:.]/g, '-')}.json`).json({ exportedAt: new Date().toISOString(), note: 'Secrets and tokens are redacted.', events: redact(listTrace({ limit: 2000 })) });
+    res.attachment(`trustbench-trace-${new Date().toISOString().replace(/[:.]/g, '-')}.json`).json({ exportedAt: new Date().toISOString(), note: 'Secrets and tokens are redacted.', events: redact(listTrace({ limit: 2000 })) });
   });
   r.get('/api/trace/:id', (req: Request, res: Response) => {
     const id = Number(req.params.id);

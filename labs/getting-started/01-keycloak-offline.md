@@ -38,7 +38,7 @@ checks:
 
 # Practise offline with Keycloak
 
-Keycloak is an open-source IdP. The lab ships a realm called `sso-lab` with an OIDC client and a SAML client already configured, so you can learn the flows before touching a real tenant.
+Keycloak is an open-source IdP. The lab ships a realm called `trustbench` with an OIDC client and a SAML client already configured, so you can learn the flows before touching a real tenant.
 
 ## 1. Start Keycloak
 
@@ -65,8 +65,8 @@ Open the [OIDC test page for Keycloak](/test/oidc?conn=keycloak) and click **Sig
 
 Back in the lab, open the **ID token claims** tab and find:
 
-- `iss` - `http://localhost:8180/realms/sso-lab`
-- `aud` - `sso-lab-web`, the client ID
+- `iss` - `http://localhost:8180/realms/trustbench`
+- `aud` - `trustbench-web`, the client ID
 - `roles` - added by a protocol mapper so it looks like Entra's `roles` claim
 - `groups` - group membership
 

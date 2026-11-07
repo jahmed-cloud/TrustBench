@@ -16,7 +16,7 @@ function load() {
     labsDir: resolve(env('LABS_DIR', '../../labs')),
     bootstrapDir: resolve(env('BOOTSTRAP_DIR', './bootstrap')),
     publicDir: resolve(env('PUBLIC_DIR', './public')),
-    internalToken: env('INTERNAL_TOKEN', 'sso-lab-internal-dev-token'),
+    internalToken: env('INTERNAL_TOKEN', 'trustbench-internal-dev-token'),
     sessionSecret: env('SESSION_SECRET', ''),
     labApiUrl: env('LAB_API_URL', 'http://lab-api:4000'),
     krbClientUrl: env('KRB_CLIENT_URL', 'http://krb-client:7000'),

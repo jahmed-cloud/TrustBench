@@ -103,7 +103,7 @@ function NewConnection({ providers, onCreated }: { providers: Provider[]; onCrea
           disabled={a.busy || !slug}
           onClick={() =>
             void a.run(async () => {
-              const config = protocol === 'saml' ? { spEntityId: `urn:sso-lab:sp:${slug}` } : {};
+              const config = protocol === 'saml' ? { spEntityId: `urn:trustbench:sp:${slug}` } : {};
               await api(`/api/connections/${slug}`, { method: 'PUT', body: { provider, protocol, name: name || slug, config } });
               onCreated(slug);
             })
@@ -446,7 +446,7 @@ function BootstrapCard({ onImported }: { onImported: () => void }) {
         </div>
       ) : (
         <div className="space-y-2 text-sm text-slate-600">
-          <p>Optional: let a script create the Entra app registrations for you (tagged <code>sso-lab</code>):</p>
+          <p>Optional: let a script create the Entra app registrations for you (tagged <code>trustbench</code>):</p>
           <pre className="pre">docker compose --profile tools run --rm entra-tools bootstrap</pre>
           <p>Doing it by hand in the portal is the better learning exercise - the labs walk you through it.</p>
         </div>

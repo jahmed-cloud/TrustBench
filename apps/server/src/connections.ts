@@ -20,7 +20,7 @@ export type Connection<T = OidcConnConfig | SamlConnConfig> = {
 
 export const SECRET_FIELDS = ['clientSecret', 'apiClientSecret'];
 export const MASK = '••••••••';
-export const KEYCLOAK_DEV_SECRET = 'sso-lab-keycloak-dev-secret';
+export const KEYCLOAK_DEV_SECRET = 'trustbench-keycloak-dev-secret';
 
 type Listener = (slug: string) => void;
 const changeListeners = new Set<Listener>();
@@ -159,7 +159,7 @@ export function seedDefaults() {
       provider: 'entra',
       protocol: 'saml',
       name: 'Entra ID - SAML enterprise app',
-      config: { tenantId: c.entra.tenantId, appId: c.entra.samlAppId, spEntityId: 'urn:sso-lab:sp:entra-saml' },
+      config: { tenantId: c.entra.tenantId, appId: c.entra.samlAppId, spEntityId: 'urn:trustbench:sp:entra-saml' },
     });
   }
   if (!getConnection('keycloak')) {
@@ -171,10 +171,10 @@ export function seedDefaults() {
       config: {
         baseUrl: c.keycloakBrowserUrl,
         backchannelOrigin: c.keycloakBackchannelUrl,
-        realm: 'sso-lab',
-        clientId: 'sso-lab-web',
+        realm: 'trustbench',
+        clientId: 'trustbench-web',
         clientSecret: KEYCLOAK_DEV_SECRET,
-        apiAudience: 'sso-lab-api',
+        apiAudience: 'trustbench-api',
         apiScope: 'Lab.Read',
         apiWriteScope: 'Lab.Write',
       },
@@ -186,7 +186,7 @@ export function seedDefaults() {
       provider: 'keycloak',
       protocol: 'saml',
       name: 'Keycloak (offline) - SAML',
-      config: { baseUrl: c.keycloakBrowserUrl, backchannelOrigin: c.keycloakBackchannelUrl, realm: 'sso-lab', spEntityId: 'urn:sso-lab:sp:keycloak-saml' },
+      config: { baseUrl: c.keycloakBrowserUrl, backchannelOrigin: c.keycloakBackchannelUrl, realm: 'trustbench', spEntityId: 'urn:trustbench:sp:keycloak-saml' },
     });
   }
   importBootstrap({ onlyIfEmpty: true });
@@ -235,7 +235,7 @@ export function importBootstrap(opts: { onlyIfEmpty?: boolean } = {}) {
       provider: 'entra',
       protocol: 'saml',
       name: saml?.name ?? 'Entra ID - SAML enterprise app',
-      config: { ...(saml?.config ?? {}), tenantId: b.tenantId, appId: b.saml.appId, spEntityId: b.saml.entityId ?? 'urn:sso-lab:sp:entra-saml' },
+      config: { ...(saml?.config ?? {}), tenantId: b.tenantId, appId: b.saml.appId, spEntityId: b.saml.entityId ?? 'urn:trustbench:sp:entra-saml' },
     });
   }
   trace({ protocol: 'admin', step: 'bootstrap.import', level: 'success', summary: `Imported Entra bootstrap output for tenant ${b.tenantId}`, payload: { tenantId: b.tenantId, web: b.web?.appId, api: b.api?.appId, saml: b.saml?.appId } });

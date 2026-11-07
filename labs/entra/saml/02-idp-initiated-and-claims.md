@@ -51,7 +51,7 @@ The **SP-initiated / IdP-initiated** badge on the [SAML page](/test/saml?conn=en
 
 ## 3. Roles in SAML
 
-The app roles you created for OIDC belong to the **app registration**, and the SAML app has its own registration. Open the SAML app's registration (**App registrations → All applications → SSO Lab - SAML**), add the roles `Lab.Admin` / `Lab.Editor` / `Lab.Viewer`, and assign them in **Users and groups**.
+The app roles you created for OIDC belong to the **app registration**, and the SAML app has its own registration. Open the SAML app's registration (**App registrations → All applications → TrustBench - SAML**), add the roles `Lab.Admin` / `Lab.Editor` / `Lab.Viewer`, and assign them in **Users and groups**.
 
 Entra automatically adds the attribute `http://schemas.microsoft.com/ws/2008/06/identity/claims/role` to the assertion. The lab reads it into `roles`. Check the [RBAC matrix](/rbac): your SAML identity is evaluated by the same policy as OIDC.
 

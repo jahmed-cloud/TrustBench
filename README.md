@@ -1,4 +1,4 @@
-# SSO Lab
+# TrustBench
 
 A Docker-based workbench for SSO engineers. Use it to **configure** single sign-on against Microsoft Entra ID (plus an offline Keycloak), **run** every flow, and **see** what goes over the wire. Break things on purpose, read the error, fix it, then reset with one click.
 
@@ -41,7 +41,7 @@ Open **https://localhost:8443**. The certificate comes from a local CA that Cadd
 docker compose --profile test up -d
 ```
 
-Keycloak runs on http://localhost:8180 with the realm `sso-lab`. Test users (they exist only in that local container):
+Keycloak runs on http://localhost:8180 with the realm `trustbench`. Test users (they exist only in that local container):
 
 | User | Password | Role |
 |---|---|---|
@@ -57,7 +57,7 @@ Start with the lab **Getting started → Practise offline with Keycloak**.
 There are two ways:
 
 1. **By hand (recommended for learning).** Follow *OIDC → Register an app in Entra ID* and *SAML → SAML enterprise app*. The **Connections** page shows every value to paste into Entra, with copy buttons.
-2. **Scripted.** This creates the web app, the API app (scopes and app roles) and the SAML enterprise app, all tagged `sso-lab`, then writes their IDs and secrets to a private volume:
+2. **Scripted.** This creates the web app, the API app (scopes and app roles) and the SAML enterprise app, all tagged `trustbench`, then writes their IDs and secrets to a private volume:
 
    ```bash
    docker compose --profile tools run --rm entra-tools bootstrap
@@ -194,6 +194,6 @@ They cover:
 | "No matching sign-in transaction" after sign-in | The session cookie did not come back. Use `https://localhost:8443`, not `127.0.0.1`, and allow cookies |
 | Keycloak shows "not started" on the dashboard | `docker compose --profile test up -d`, then wait about 30 s |
 | Keycloak asks for the password again after a local logout | Remove `offline_access` from the Keycloak sign-in scopes. Keycloak always issues a refresh token, and `offline_access` makes the login an offline session with no SSO session behind it. Entra needs `offline_access`; Keycloak does not |
-| OAuth 2.0 page: API token has no `sso-lab-api` audience (Keycloak) | Sign in again. Keycloak can only narrow scopes on a refresh, so the API scope must be in the sign-in request; the lab adds it automatically for Keycloak |
+| OAuth 2.0 page: API token has no `trustbench-api` audience (Keycloak) | Sign in again. Keycloak can only narrow scopes on a refresh, so the API scope must be in the sign-in request; the lab adds it automatically for Keycloak |
 | Kerberos page: KDC not reachable | `docker compose ps kdc krb-app krb-client`, then `docker compose logs kdc` |
-| Changed `LAB_PORT` | Update every redirect / reply URL in Entra and in `infra/keycloak/realm-sso-lab.json` |
+| Changed `LAB_PORT` | Update every redirect / reply URL in Entra and in `infra/keycloak/realm-trustbench.json` |

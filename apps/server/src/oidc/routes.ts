@@ -123,7 +123,7 @@ export function oidcRouter() {
     if (!tx) {
       const ev = errorEvent(slug, 'oidc.callback', 'No matching sign-in transaction (state) in the session', {
         state,
-        cookiePresent: Boolean(req.headers.cookie?.includes('sso_lab_sid')),
+        cookiePresent: Boolean(req.headers.cookie?.includes('trustbench_sid')),
         hint: 'The session cookie did not come back or the state was already used. For response_mode=form_post the cookie must be SameSite=None; Secure (the lab uses HTTPS for this reason). Also happens if you refresh the callback page.',
       });
       return res.redirect(ui(slug, `&status=error&event=${ev.id}`));
@@ -202,7 +202,7 @@ export function oidcRouter() {
   // Called by the IdP in a hidden iframe when the user signs out elsewhere.
   r.get('/oidc/:slug/frontchannel-logout', (req: Request, res: Response) => {
     const slug = String(req.params.slug);
-    const cookie = Boolean(req.headers.cookie?.includes('sso_lab_sid'));
+    const cookie = Boolean(req.headers.cookie?.includes('trustbench_sid'));
     const removed = removeIdentity(req, identityKey('oidc', slug));
     trace({
       protocol: 'oidc',

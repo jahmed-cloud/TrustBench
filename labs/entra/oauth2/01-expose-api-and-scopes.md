@@ -43,7 +43,7 @@ The token you got at sign-in is for **Microsoft Graph**. To call **your own API*
 
 ## 1. Register the API
 
-1. **App registrations → New registration**, name `SSO Lab - API`, no redirect URI.
+1. **App registrations → New registration**, name `TrustBench - API`, no redirect URI.
 2. **Expose an API → Application ID URI → Add**, accept `api://<api-client-id>`.
 3. **Add a scope**:
    - `Lab.Read` - "Read lab data" - Admins and users
@@ -52,7 +52,7 @@ The token you got at sign-in is for **Microsoft Graph**. To call **your own API*
 
 ## 2. Let the web app request them
 
-On **SSO Lab - web → API permissions → Add a permission → My APIs → SSO Lab - API → Delegated**, tick `Lab.Read` and `Lab.Write`. Click **Grant admin consent** (Lab.Write needs it).
+On **TrustBench - web → API permissions → Add a permission → My APIs → TrustBench - API → Delegated**, tick `Lab.Read` and `Lab.Write`. Click **Grant admin consent** (Lab.Write needs it).
 
 ## 3. Configure the connection
 

@@ -56,7 +56,7 @@ The **Value** is what appears in the token. Keep it exact.
 
 ## 2. Assign them
 
-**Enterprise applications → SSO Lab - web → Users and groups → Add user/group**:
+**Enterprise applications → TrustBench - web → Users and groups → Add user/group**:
 
 - user A → Lab Admin
 - user B → Lab Viewer

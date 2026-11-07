@@ -33,7 +33,7 @@ Some clients cannot open a browser: CLIs on a server, TVs, IoT devices. The **de
 
 ## 1. Allow public client flows
 
-**SSO Lab - web → Authentication → Advanced settings → Allow public client flows → Yes**. Public clients have no secret: a CLI cannot keep one. Leave **Public client (no secret)** ticked in the lab.
+**TrustBench - web → Authentication → Advanced settings → Allow public client flows → Yes**. Public clients have no secret: a CLI cannot keep one. Leave **Public client (no secret)** ticked in the lab.
 
 ## 2. Run it
 

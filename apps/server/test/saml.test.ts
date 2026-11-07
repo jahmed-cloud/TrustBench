@@ -10,7 +10,7 @@ import type { SamlConnConfig } from '../src/providers/types.ts';
 
 const IDP = 'https://idp.example.test/realm';
 const ACS = 'http://localhost:3999/saml/unit-saml/acs';
-const SP = 'urn:sso-lab:sp:unit-saml';
+const SP = 'urn:trustbench:sp:unit-saml';
 
 let idp: ReturnType<typeof generateSelfSigned>;
 let conn: Connection<SamlConnConfig>;
