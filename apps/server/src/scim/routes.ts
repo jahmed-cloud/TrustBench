@@ -215,14 +215,7 @@ export function scimRouter() {
 
   // ---------------------------------------------------------------- lab UI APIs
   r.get('/api/scim/info', async (_req: Request, res: Response) => {
-    let tunnel: { running: boolean; hostname?: string; scimUrl?: string } = { running: false };
-    try {
-      const resp = await fetch(`${cfg().cloudflaredMetricsUrl}/quicktunnel`, { signal: AbortSignal.timeout(1500) });
-      const j = (await resp.json()) as { hostname?: string };
-      if (j.hostname) tunnel = { running: true, hostname: j.hostname, scimUrl: `https://${j.hostname}/scim/v2` };
-    } catch {
-      /* tunnel profile not running */
-    }
+    const tunnel = await tunnelInfo();
     res.json({ token: scimToken(), localUrl: `${cfg().publicBaseUrl}/scim/v2`, tunnel, users: listResources('User').length, groups: listResources('Group').length });
   });
 
@@ -265,4 +258,16 @@ export function scimRouter() {
   });
 
   return r;
+}
+
+/** The public SCIM URL from the cloudflared quick tunnel (profile "tunnel"), if it is running. */
+export async function tunnelInfo(): Promise<{ running: boolean; hostname?: string; scimUrl?: string }> {
+  try {
+    const resp = await fetch(`${cfg().cloudflaredMetricsUrl}/quicktunnel`, { signal: AbortSignal.timeout(1500) });
+    const j = (await resp.json()) as { hostname?: string };
+    if (j.hostname) return { running: true, hostname: j.hostname, scimUrl: `https://${j.hostname}/scim/v2` };
+  } catch {
+    /* tunnel profile not running */
+  }
+  return { running: false };
 }

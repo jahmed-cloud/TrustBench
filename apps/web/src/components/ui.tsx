@@ -46,7 +46,7 @@ export function Badge({ tone = 'slate', children, title }: { tone?: Tone; childr
   );
 }
 
-export const PROTOCOL_TONE: Record<string, Tone> = { oidc: 'indigo', oauth2: 'blue', saml: 'violet', kerberos: 'amber', scim: 'green', rbac: 'slate', admin: 'slate' };
+export const PROTOCOL_TONE: Record<string, Tone> = { oidc: 'indigo', oauth2: 'blue', saml: 'violet', kerberos: 'amber', scim: 'green', rbac: 'slate', admin: 'slate', 'entra-admin': 'blue', lifecycle: 'green' };
 
 export function Alert({ tone = 'blue', title, children }: { tone?: 'blue' | 'green' | 'red' | 'amber'; title?: ReactNode; children?: ReactNode }) {
   const cls = { blue: 'border-sky-200 bg-sky-50 text-sky-900', green: 'border-emerald-200 bg-emerald-50 text-emerald-900', red: 'border-rose-200 bg-rose-50 text-rose-900', amber: 'border-amber-200 bg-amber-50 text-amber-900' }[tone];

@@ -10,8 +10,10 @@ A Docker-based workbench for SSO engineers. Use it to **configure** single sign-
 | **Kerberos / SPNEGO** | A complete offline realm (MIT KDC, workstation, Negotiate-protected web app). kinit / klist / kvno / curl, a KDC log, and drills (wrong SPN, stale keytab, clock skew) |
 | **SCIM 2.0** | A provisioning target for Entra with its PATCH quirks handled, a live request log, an offline replay of an Entra conversation, and a public URL via tunnel |
 | **RBAC** | One policy for every protocol: app roles, group → role and principal → role maps, enforced pages, and the reason behind every allow or deny |
+| **Entra ID admin (GUI)** | Sign in as a tenant admin, create and configure the OIDC, API, SAML (and SCIM) apps with one button, change assignments, claims, secrets and certificates, run break-it drills in the real tenant, and delete it all again |
+| **Identity lifecycle** | A role model designer (roles, department → group → roles) applied to Keycloak, Entra and the RBAC policy, and joiner / mover / leaver / rehire checked across OIDC, SAML, SCIM and Kerberos |
 
-It also includes **23 guided labs** with automatic progress checks, break-it drills, a live **protocol trace** (exported with secrets redacted), offline **decoder tools** (JWT, SAML, AADSTS/Kerberos error lookup), and **one-click reset**.
+It also includes **25 guided labs** with automatic progress checks, break-it drills, a live **protocol trace** (exported with secrets redacted), a **sign-in debugger** (paste an error page, callback URL, token, SAML message or trace event), a **flow designer** (which protocol and grant for which app), offline **decoder tools** (JWT, SAML, AADSTS/Kerberos error lookup), and **one-click reset**.
 
 > ⚠️ Training lab. It binds to `127.0.0.1` only. Use test tenants and test accounts, never production apps.
 
@@ -56,22 +58,18 @@ Start with the lab **Getting started → Practise offline with Keycloak**.
 
 There are two ways:
 
-1. **By hand (recommended for learning).** Follow *OIDC → Register an app in Entra ID* and *SAML → SAML enterprise app*. The **Connections** page shows every value to paste into Entra, with copy buttons.
-2. **Scripted.** This creates the web app, the API app (scopes and app roles) and the SAML enterprise app, all tagged `trustbench`, then writes their IDs and secrets to a private volume:
+1. **From the GUI (quickest).** Open **Entra ID admin**, connect an admin and click **Set up everything** (lab *Getting started → Set up Entra ID from the GUI*). TrustBench creates the web app, the API app (scopes and app roles) and the SAML enterprise app. It can also create test users `tb-admin`, `tb-editor` and `tb-viewer`, and SCIM provisioning. It grants admin consent, assigns roles and imports everything into the connections. Every Microsoft Graph call shows in the trace, with secrets redacted.
 
-   ```bash
-   docker compose --profile tools run --rm entra-tools bootstrap
-   ```
+   You can connect the admin in two ways:
+   - **Your setup app** (recommended): register `TrustBench - Setup` once by hand; the page lists the redirect URI and permissions to copy. Sign-in is the normal Microsoft page, with MFA.
+   - **The Azure CLI** with a device code. It runs in a small optional container:
 
-   Then click **Connections → Entra bootstrap script → Import into connections**. To check what exists or remove it again (it lists the apps and asks you to type `DELETE`):
+     ```bash
+     docker compose --profile tools up -d entra-cli
+     ```
 
-   ```bash
-   docker compose --profile tools run --rm entra-tools status
-   ```
-
-   ```bash
-   docker compose --profile tools run --rm entra-tools teardown
-   ```
+   The admin token stays in the server's memory: never on disk, never in the browser. TrustBench only changes or deletes apps tagged `trustbench` and users with the `tb-` prefix **and** the company name *TrustBench lab*. Your setup app and the rest of the tenant are never touched.
+2. **By hand (best for learning).** Follow *OIDC → Register an app in Entra ID* and *SAML → SAML enterprise app*. The **Connections** page shows every value to paste into Entra, with copy buttons.
 
 You can also pre-seed IDs through `ENTRA_*` variables in `.env`.
 
@@ -89,10 +87,11 @@ The SCIM page shows the tenant URL and the token. Without a tenant, use **Replay
 
 ## One-click reset
 
-The **Reset lab** button in the header offers two modes:
+The **Reset lab** button in the header offers three modes:
 
-- **Reset lab state** signs out all test sessions and clears the trace, SCIM users and groups, lab progress and drills. It also re-creates the Kerberos realm and keytab. Connections and certificates are kept.
-- **Factory reset** does all of the above, deletes connections, generated certificates, the RBAC policy and the SCIM token, and re-creates the defaults from `.env` and the bootstrap output.
+- **Reset lab state** signs out all test sessions and clears the trace, SCIM users and groups, lab progress, drills and the joiner / mover / leaver scenario. It also re-creates the Kerberos realm and keytab. Connections and certificates are kept.
+- **Factory reset** does all of the above, deletes connections, generated certificates, the RBAC policy and the SCIM token, and re-creates the defaults from `.env` and the bootstrap output. While the Entra apps exist, it keeps the certificates Entra has a copy of, and your setup app.
+- **Everything, including Entra** needs a connected Entra admin. It deletes the TrustBench apps, test users and lab groups in the tenant, by default permanently (skipping the 30-day recycle bin, so identifiers can be reused). It then does a factory reset and, if you ask, runs **Set up everything** again.
 - **Also sign out of the identity provider** redirects to the IdP logout afterwards. A local reset does not end the Entra session.
 
 From the command line:
@@ -113,12 +112,13 @@ Browser ──https://localhost:8443──► proxy (Caddy, tls internal)
                                       └─► lab-api  protected resource API: JWKS validation, scp / roles, OBO
 server ──► login.microsoftonline.com, graph.microsoft.com   (Entra)
 server ──► keycloak:8080                                    (profile "test", browser uses localhost:8180)
+server ──► entra-cli:7100                                   (profile "tools": Azure CLI device-code sign-in)
 
 Kerberos network (realm LAB.LOCAL)
   kdc (MIT krb5 + admin agent) ◄── krb-client "workstation" (allow-listed kinit/klist/kvno/curl)
                                 └──► krb-app (SPNEGO web service, keytab, RBAC)
 
-Profiles: test → keycloak · tunnel → cloudflared (SCIM only) · tools → entra-tools (az CLI)
+Profiles: test → keycloak · tunnel → cloudflared (SCIM only) · tools → entra-cli (az CLI agent)
 ```
 
 | Path | Contents |
@@ -127,9 +127,13 @@ Profiles: test → keycloak · tunnel → cloudflared (SCIM only) · tools → e
 | `apps/web` | React 19 + React Router 7 + Tailwind 4 (Vite) |
 | `apps/lab-api` | Protected API (jose) |
 | `apps/krb-app`, `apps/krb-client`, `infra/kerberos` | Kerberos lab |
+| `apps/server/src/entra-admin` | Entra admin: sign-in, Microsoft Graph client and guard, one-button setup / teardown, changes and drills |
+| `apps/server/src/jml` | Role model and joiner / mover / leaver for Keycloak and Entra |
+| `apps/entra-cli` | Optional Azure CLI agent (device code), profile `tools` |
 | `apps/server/src/providers` | IdP adapters: `entra`, `keycloak`, `generic` |
 | `labs/` | Guided labs: markdown with YAML front matter and checks |
-| `infra/` | Caddy, Keycloak realm, Entra bootstrap script |
+| `infra/` | Caddy, Keycloak realm, Kerberos KDC |
+| `docs/` | Project context, architecture, decisions, security, testing, task list |
 | `tests/e2e` | Playwright end-to-end tests (offline, against Keycloak) |
 
 ### Why HTTPS on localhost?
@@ -147,6 +151,7 @@ Write `apps/server/src/providers/okta.ts`, implementing `ProviderAdapter`. It co
 - The tunnel exposes only `/scim/v2/*`, behind a bearer token.
 - The Kerberos workstation runs only allow-listed actions, with validated arguments, no shell, and passwords on stdin.
 - Trace export redacts tokens, secrets and passwords.
+- Entra admin tokens live in server memory only. Graph writes are refused unless the target carries the TrustBench tag or marker.
 - `.env`, the data volumes and the exported CA certificate are git-ignored.
 
 ---
@@ -154,7 +159,7 @@ Write `apps/server/src/providers/okta.ts`, implementing `ProviderAdapter`. It co
 ## Development
 
 ```bash
-cd apps/server && npm ci && npm test        # vitest: SAML validation, SCIM filter/PATCH, RBAC, dictionaries
+cd apps/server && npm ci && npm test        # vitest: SAML, SCIM, RBAC, Entra setup against a fake Graph, role model, debugger, flows
 ```
 
 ```bash
@@ -185,6 +190,10 @@ They cover:
 - One-click reset
 - OIDC sign-in, roles, RBAC allow/deny, local vs RP logout, API token, client credentials, 401/403
 - SAML SP-initiated sign-in, checks, RBAC, single logout and the audience drill
+- Entra ID admin page without a tenant: both sign-in routes, form validation, admin-only APIs, the Reset dialog, sign-in debugger and flow designer
+- Joiner / mover / leaver / rehire on Keycloak: roles at sign-in, RBAC, Kerberos tickets refused for a leaver
+
+The Entra setup itself is unit-tested against an in-memory fake of Microsoft Graph (`apps/server/test/fake-graph.ts`); try it against your own tenant with the lab *Set up Entra ID from the GUI*.
 
 ## Troubleshooting
 
@@ -196,4 +205,8 @@ They cover:
 | Keycloak asks for the password again after a local logout | Remove `offline_access` from the Keycloak sign-in scopes. Keycloak always issues a refresh token, and `offline_access` makes the login an offline session with no SSO session behind it. Entra needs `offline_access`; Keycloak does not |
 | OAuth 2.0 page: API token has no `trustbench-api` audience (Keycloak) | Sign in again. Keycloak can only narrow scopes on a refresh, so the API scope must be in the sign-in request; the lab adds it automatically for Keycloak |
 | Kerberos page: KDC not reachable | `docker compose ps kdc krb-app krb-client`, then `docker compose logs kdc` |
-| Changed `LAB_PORT` | Update every redirect / reply URL in Entra and in `infra/keycloak/realm-trustbench.json` |
+| Changed `LAB_PORT` | Update every redirect / reply URL in Entra and in `infra/keycloak/realm-trustbench.json` (or run **Repair** on the Entra ID admin page) |
+| Set up everything: "identifierUris … already exists" | An earlier TrustBench SAML app is in the recycle bin. Reset **Everything, including Entra** with **Delete permanently**, then set up again |
+| Entra ID admin: the Azure CLI card says the agent is not running | `docker compose --profile tools up -d entra-cli` |
+| A change or drill in Entra has no effect yet | Entra replicates changes within a minute or two. Wait, then sign in again with `prompt=login` |
+| SCIM step skipped during setup | Start the tunnel and run **Repair**, and use the setup app: Azure CLI tokens never have `Synchronization.ReadWrite.All` |

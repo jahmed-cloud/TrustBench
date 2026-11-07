@@ -70,6 +70,7 @@ export function apiRouter() {
         probe('krb-client', `${c.krbClientUrl}/`, internal),
         probe('keycloak (profile test)', `${c.keycloakBackchannelUrl}/realms/trustbench`),
         probe('cloudflared (profile tunnel)', `${c.cloudflaredMetricsUrl}/quicktunnel`),
+        probe('entra-cli (profile tools)', `${c.entraCliUrl}/healthz`),
       ]),
     );
   });

@@ -8,8 +8,8 @@
 
 .PARAMETER Hard
   Delete ALL lab containers and volumes (docker compose down -v) and rebuild from scratch.
-  Entra objects in your tenant are not touched; remove them with:
-    docker compose --profile tools run --rm entra-tools teardown
+  Entra objects in your tenant are not touched. Remove them first in the UI: header Reset ->
+  "Everything, including Entra" (connect an admin on the Entra ID admin page), or Entra ID admin -> Set up -> Delete everything.
 
 .EXAMPLE
   .\scripts\reset.ps1

@@ -23,8 +23,11 @@ function load() {
     kdcAgentUrl: env('KDC_AGENT_URL', 'http://kdc:7001'),
     krbAppUrl: env('KRB_APP_URL', 'http://krb-app.lab.local:8088'),
     cloudflaredMetricsUrl: env('CLOUDFLARED_METRICS_URL', 'http://cloudflared:2000'),
+    entraCliUrl: env('ENTRA_CLI_URL', 'http://entra-cli:7100'),
     keycloakBrowserUrl: env('KEYCLOAK_BROWSER_URL', 'http://localhost:8180'),
     keycloakBackchannelUrl: env('KEYCLOAK_BACKCHANNEL_URL', 'http://keycloak:8080'),
+    keycloakAdminUser: env('KEYCLOAK_ADMIN_USER', 'admin'),
+    keycloakAdminPassword: env('KEYCLOAK_ADMIN_PASSWORD', 'admin'),
     entra: {
       tenantId: env('ENTRA_TENANT_ID'),
       clientId: env('ENTRA_CLIENT_ID'),

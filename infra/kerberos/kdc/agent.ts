@@ -196,6 +196,14 @@ const server = createServer(async (req, res) => {
       pushLog(`[agent] delprinc ${name}`);
       return send(res, 200, { command: `kadmin.local -q "delprinc -force ${name}"`, output: out });
     }
+    if (req.method === 'POST' && url.pathname === '/principals/lock') {
+      // Leaver / rehire: -allow_tix makes the KDC refuse every ticket for the principal (KDC_ERR_POLICY).
+      const name = principalArg(body.name);
+      const flag = body.locked === false ? '+allow_tix' : '-allow_tix';
+      const out = await kadmin(`modprinc ${flag} ${name}`);
+      pushLog(`[agent] modprinc ${flag} ${name}`);
+      return send(res, 200, { command: `kadmin.local -q "modprinc ${flag} ${name}"`, output: out });
+    }
     if (req.method === 'POST' && url.pathname === '/rotate-service-key') {
       const name = principalArg(body.principal ?? SERVICE_PRINCIPAL);
       const out = await kadmin(`cpw -randkey ${name}`);

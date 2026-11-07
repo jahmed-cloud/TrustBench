@@ -28,6 +28,8 @@ checks:
 
 # SCIM provisioning from Entra ID
 
+> **Prefer a shortcut?** **Entra ID admin → Set up everything** can configure this provisioning job (tenant URL, token, start) when the tunnel is running and the setup app has Synchronization.ReadWrite.All in one click, and shows each Microsoft Graph call in the trace (lab *Set up Entra ID from the GUI*). Doing it by hand once is still the best way to learn what each setting does.
+
 SSO signs users **in**. Provisioning makes sure the account **exists** - with the right attributes, groups and roles - and is **disabled** when the user leaves. SCIM 2.0 (RFC 7643/7644) is the standard REST API for that, and Entra is a SCIM *client*.
 
 ## 1. Offline first

@@ -8,6 +8,8 @@ import { openDb } from '../src/db.ts';
 export function setupTestEnv() {
   process.env.DB_FILE = ':memory:';
   process.env.DATA_DIR = mkdtempSync(join(tmpdir(), 'trustbench-test-'));
+  // Keep entra.json (written by the Entra setup tests) out of the repository.
+  process.env.BOOTSTRAP_DIR = join(process.env.DATA_DIR, 'bootstrap');
   process.env.PUBLIC_BASE_URL = 'http://localhost:3999';
   process.env.PUBLIC_DIR = join(process.env.DATA_DIR, 'no-ui');
   process.env.LABS_DIR = join(import.meta.dirname, '..', '..', '..', 'labs');

@@ -39,6 +39,8 @@ checks:
 
 # Expose an API and call it with delegated scopes
 
+> **Prefer a shortcut?** **Entra ID admin → Set up everything** creates the API app with these scopes and app roles, and grants admin consent in one click, and shows each Microsoft Graph call in the trace (lab *Set up Entra ID from the GUI*). Doing it by hand once is still the best way to learn what each setting does.
+
 The token you got at sign-in is for **Microsoft Graph**. To call **your own API**, the client needs a token whose `aud` (audience) is that API. The API advertises **scopes** (delegated permissions). The client requests them and the user (or an admin) consents.
 
 ## 1. Register the API

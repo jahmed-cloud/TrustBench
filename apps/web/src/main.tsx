@@ -15,6 +15,10 @@ import { ScimLab } from './pages/Scim.tsx';
 import { TracePage } from './pages/Trace.tsx';
 import { Tools } from './pages/Tools.tsx';
 import { LabList, LabView } from './pages/Labs.tsx';
+import { EntraAdmin } from './pages/Entra.tsx';
+import { Lifecycle } from './pages/Lifecycle.tsx';
+import { SignInDebugger } from './pages/Debugger.tsx';
+import { FlowDesigner } from './pages/FlowDesigner.tsx';
 
 function NotFound() {
   return (
@@ -37,14 +41,18 @@ createRoot(document.getElementById('root')!).render(
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/connections" element={<Connections />} />
+            <Route path="/entra" element={<EntraAdmin />} />
             <Route path="/test/oidc" element={<OidcTest />} />
             <Route path="/test/oauth2" element={<OAuth2Flows />} />
             <Route path="/test/saml" element={<SamlTest />} />
             <Route path="/rbac" element={<RbacPage />} />
+            <Route path="/lifecycle" element={<Lifecycle />} />
             <Route path="/kerberos" element={<KerberosLab />} />
             <Route path="/scim-lab" element={<ScimLab />} />
             <Route path="/trace" element={<TracePage />} />
             <Route path="/tools" element={<Tools />} />
+            <Route path="/debug" element={<SignInDebugger />} />
+            <Route path="/flows" element={<FlowDesigner />} />
             <Route path="/labs" element={<LabList />} />
             <Route path="/labs/:id" element={<LabView />} />
             <Route path="*" element={<NotFound />} />

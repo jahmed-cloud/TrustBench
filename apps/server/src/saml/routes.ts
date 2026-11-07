@@ -222,36 +222,45 @@ export function samlRouter() {
   });
 
   r.post('/api/saml/:slug/import-metadata', express.json({ limit: '2mb' }), async (req: Request, res: Response) => {
-    const slug = String(req.params.slug);
-    const conn = samlConn(slug) as Connection<SamlConnConfig>;
-    const resolved = resolveSaml(conn);
     try {
-      let xml = typeof req.body?.xml === 'string' && req.body.xml.trim() ? String(req.body.xml) : '';
-      const url = String(req.body?.url || resolved.metadataUrl || '');
-      if (!xml) {
-        if (!/^https?:\/\//.test(url)) throw new Error('Provide a metadata URL (http/https) or paste the metadata XML.');
-        const resp = await fetch(url, { signal: AbortSignal.timeout(10000) });
-        if (!resp.ok) throw new Error(`Metadata URL returned HTTP ${resp.status}`);
-        xml = await resp.text();
-      }
-      const md = parseIdpMetadata(xml);
-      const back = conn.config.backchannelOrigin;
-      const front = conn.config.baseUrl;
-      const fix = (u?: string) => (u && back && front && u.startsWith(back) ? front + u.slice(back.length) : u);
-      const updated = updateConfig(slug, {
-        idpCert: md.certificates.map((c) => c.pem).join('\n'),
-        entryPoint: fix(md.ssoUrl),
-        logoutUrl: fix(md.sloUrl) ?? fix(md.ssoUrl),
-        idpIssuer: fix(md.entityId),
-        metadataUrl: url || conn.config.metadataUrl,
-      });
-      trace({ protocol: 'saml', connection: slug, step: 'saml.metadata.import', level: 'success', summary: `Imported IdP metadata: ${md.entityId} (${md.certificates.length} signing certificate${md.certificates.length === 1 ? '' : 's'})`, payload: { url, ...md, certificates: md.certificates.map(({ pem: _p, ...rest }) => rest) } });
-      res.json({ ok: true, metadata: { ...md, certificates: md.certificates.map(({ pem: _p, ...rest }) => rest) }, config: updated.config });
+      const out = await importSamlMetadata(String(req.params.slug), { xml: req.body?.xml, url: req.body?.url });
+      res.json({ ok: true, ...out });
     } catch (e: any) {
-      trace({ protocol: 'saml', connection: slug, step: 'saml.metadata.import', level: 'error', summary: `Metadata import failed: ${e.message}` });
-      res.status(400).json({ error: e.message });
+      res.status(e.status ?? 400).json({ error: e.message });
     }
   });
 
   return r;
+}
+
+/** Imports IdP metadata (signing certificates, SSO/SLO URLs, entity ID) into a SAML connection. */
+export async function importSamlMetadata(slug: string, input: { xml?: string; url?: string } = {}, fetchImpl: typeof fetch = fetch) {
+  const conn = samlConn(slug) as Connection<SamlConnConfig>;
+  const resolved = resolveSaml(conn);
+  try {
+    let xml = typeof input.xml === 'string' && input.xml.trim() ? String(input.xml) : '';
+    const url = String(input.url || resolved.metadataUrl || '');
+    if (!xml) {
+      if (!/^https?:\/\//.test(url)) throw new Error('Provide a metadata URL (http/https) or paste the metadata XML.');
+      const resp = await fetchImpl(url, { signal: AbortSignal.timeout(10000) });
+      if (!resp.ok) throw new Error(`Metadata URL returned HTTP ${resp.status}`);
+      xml = await resp.text();
+    }
+    const md = parseIdpMetadata(xml);
+    const back = conn.config.backchannelOrigin;
+    const front = conn.config.baseUrl;
+    const fix = (u?: string) => (u && back && front && u.startsWith(back) ? front + u.slice(back.length) : u);
+    const updated = updateConfig(slug, {
+      idpCert: md.certificates.map((c) => c.pem).join('\n'),
+      entryPoint: fix(md.ssoUrl),
+      logoutUrl: fix(md.sloUrl) ?? fix(md.ssoUrl),
+      idpIssuer: fix(md.entityId),
+      metadataUrl: url || conn.config.metadataUrl,
+    });
+    trace({ protocol: 'saml', connection: slug, step: 'saml.metadata.import', level: 'success', summary: `Imported IdP metadata: ${md.entityId} (${md.certificates.length} signing certificate${md.certificates.length === 1 ? '' : 's'})`, payload: { url, ...md, certificates: md.certificates.map(({ pem: _p, ...rest }) => rest) } });
+    return { metadata: { ...md, certificates: md.certificates.map(({ pem: _p, ...rest }) => rest) }, config: updated.config };
+  } catch (e: any) {
+    trace({ protocol: 'saml', connection: slug, step: 'saml.metadata.import', level: 'error', summary: `Metadata import failed: ${e.message}` });
+    throw Object.assign(e, { status: e.status ?? 400 });
+  }
 }

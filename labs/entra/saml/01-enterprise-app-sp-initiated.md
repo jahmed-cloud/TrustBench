@@ -30,6 +30,8 @@ checks:
 
 # SAML enterprise app, SP-initiated
 
+> **Prefer a shortcut?** **Entra ID admin → Set up everything** creates this enterprise app (identifier, reply URL, roles, signing and encryption certificates) and imports its metadata in one click, and shows each Microsoft Graph call in the trace (lab *Set up Entra ID from the GUI*). Doing it by hand once is still the best way to learn what each setting does.
+
 In SAML the application is the **service provider (SP)** and Entra is the **identity provider (IdP)**. They trust each other through metadata: entity IDs, endpoints and certificates.
 
 ## 1. Create the enterprise application

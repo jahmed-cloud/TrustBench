@@ -39,6 +39,8 @@ checks:
 
 # Register an app and sign in with OIDC
 
+> **Prefer a shortcut?** **Entra ID admin → Set up everything** creates and configures this app registration (redirect and logout URLs, app roles, claims, secret and certificate) in one click, and shows each Microsoft Graph call in the trace (lab *Set up Entra ID from the GUI*). Doing it by hand once is still the best way to learn what each setting does.
+
 OpenID Connect (OIDC) is a sign-in layer on top of OAuth 2.0. The app (the *relying party*) sends the browser to Entra, and Entra sends it back with an **authorization code**. The app's server then exchanges the code for an **ID token** (who the user is) and an **access token** (what the app may call).
 
 ## 1. Create the app registration

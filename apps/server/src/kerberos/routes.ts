@@ -18,7 +18,7 @@ async function agent(base: string, path: string, init: { method?: string; body?:
   return { status: resp.status, json: json as any };
 }
 
-const kdc = (path: string, init?: { method?: string; body?: unknown }) => agent(cfg().kdcAgentUrl, path, init);
+export const kdc = (path: string, init?: { method?: string; body?: unknown }) => agent(cfg().kdcAgentUrl, path, init);
 const workstation = (body: unknown) => agent(cfg().krbClientUrl, '/run', { method: 'POST', body });
 
 function unreachable(res: Response, what: string, e: any) {

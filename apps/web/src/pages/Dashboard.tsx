@@ -139,6 +139,8 @@ export function Dashboard() {
         </div>
 
         <div className="space-y-4">
+          <EntraAdminCard />
+
           <Card title="Guided labs">
             <div className="mb-2 text-sm text-slate-600">
               {done} of {total} checks completed
@@ -171,14 +173,16 @@ export function Dashboard() {
               {!services.data && <li className="muted">Checking…</li>}
             </ul>
             <p className="mt-3 text-xs text-slate-500">
-              Optional profiles: <code>docker compose --profile test up -d</code> (Keycloak) · <code>--profile tunnel</code> (public SCIM URL).
+              Optional profiles: <code>docker compose --profile test up -d</code> (Keycloak) · <code>--profile tunnel</code> (public SCIM URL) · <code>--profile tools</code> (Azure CLI sign-in).
             </p>
           </Card>
 
           <Card title="How the lab works">
             <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-700">
-              <li>Configure a connection (or run the Entra bootstrap script).</li>
-              <li>Register the URLs the lab shows you in Entra.</li>
+              <li>
+                Configure a connection by hand, or let the <Link className="text-indigo-700 underline" to="/entra">Entra ID admin</Link> page create everything with one button.
+              </li>
+              <li>Register the URLs the lab shows you in Entra (or check what the setup did).</li>
               <li>Test login / logout and inspect tokens or assertions.</li>
               <li>Check role-based access with your app roles.</li>
               <li>Turn on a break-it drill, read the error, fix it.</li>
@@ -188,5 +192,37 @@ export function Dashboard() {
         </div>
       </div>
     </div>
+  );
+}
+
+type EntraStatus = { admin: { signedIn: boolean; upn?: string }; lab: { setUp: boolean; tenantId?: string; createdAt?: string }; job: { kind: string; state: string } | null };
+
+function EntraAdminCard() {
+  const s = useApi<EntraStatus>('/api/entra-admin/status');
+  const d = s.data;
+  return (
+    <Card title="Entra ID admin" actions={<Link className="btn-secondary btn-sm" to="/entra">Open</Link>}>
+      {!d ? (
+        <p className="muted">Checking…</p>
+      ) : (
+        <ul className="space-y-1.5 text-sm">
+          <li className="flex items-center justify-between gap-2">
+            <span>Admin</span>
+            {d.admin.signedIn ? <Badge tone="green">{d.admin.upn}</Badge> : <Badge tone="slate">not connected</Badge>}
+          </li>
+          <li className="flex items-center justify-between gap-2">
+            <span>TrustBench apps</span>
+            {d.lab.setUp ? <Badge tone="green">set up</Badge> : <Badge tone="amber">not created</Badge>}
+          </li>
+          {d.job?.state === 'running' && (
+            <li className="flex items-center justify-between gap-2">
+              <span>Job</span>
+              <Badge tone="blue">{d.job.kind} running</Badge>
+            </li>
+          )}
+        </ul>
+      )}
+      <p className="mt-2 text-xs text-slate-500">Sign in as an admin to create the app registrations, configure SSO, assign roles, run drills and reset Entra from the GUI.</p>
+    </Card>
   );
 }

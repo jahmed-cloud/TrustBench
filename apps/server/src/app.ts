@@ -15,6 +15,10 @@ import { kerberosRouter } from './kerberos/routes.ts';
 import { rbacRouter } from './rbac-routes.ts';
 import { labsRouter } from './labs.ts';
 import { adminRouter } from './admin.ts';
+import { entraAdminRouter } from './entra-admin/routes.ts';
+import { lifecycleRouter } from './jml/routes.ts';
+import { debuggerRouter } from './debugger.ts';
+import { flowsRouter } from './flows.ts';
 import { trace } from './trace.ts';
 
 function sessionSecret() {
@@ -68,11 +72,15 @@ export function createApp() {
   app.use(rbacRouter());
   app.use(labsRouter());
   app.use(adminRouter());
+  app.use(entraAdminRouter());
+  app.use(lifecycleRouter());
+  app.use(debuggerRouter());
+  app.use(flowsRouter());
 
   const publicDir = c.publicDir;
   if (existsSync(publicDir)) {
     app.use(express.static(publicDir, { index: false, maxAge: '1h' }));
-    app.get(/^\/(?!api\/|oidc\/|saml\/|scim\/|internal\/|protected\/).*/, (_req, res) => {
+    app.get(/^\/(?!api\/|oidc\/|saml\/|scim\/|internal\/|protected\/|entra-admin\/).*/, (_req, res) => {
       res.set('Cache-Control', 'no-store');
       res.sendFile(join(publicDir, 'index.html'));
     });

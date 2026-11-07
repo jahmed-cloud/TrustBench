@@ -1,14 +1,16 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router';
 import { api, useApi, type State } from '../api.ts';
 import { Alert, Badge, PROTOCOL_TONE, Spinner, Toggle } from './ui.tsx';
 import { useTrace, useTraceEffect } from './trace.tsx';
+import { JobSteps, useEntraJob, type Job } from './job.tsx';
 
 const NAV: Array<{ section: string; items: Array<{ to: string; label: string; icon: string }> }> = [
   { section: 'Lab', items: [
     { to: '/', label: 'Dashboard', icon: '◎' },
     { to: '/labs', label: 'Guided labs', icon: '📘' },
     { to: '/connections', label: 'Connections', icon: '🔌' },
+    { to: '/entra', label: 'Entra ID admin', icon: '🏢' },
   ] },
   { section: 'Test protocols', items: [
     { to: '/test/oidc', label: 'OpenID Connect', icon: '🪪' },
@@ -17,8 +19,13 @@ const NAV: Array<{ section: string; items: Array<{ to: string; label: string; ic
     { to: '/kerberos', label: 'Kerberos / SPNEGO', icon: '🎟' },
     { to: '/scim-lab', label: 'SCIM provisioning', icon: '👥' },
   ] },
-  { section: 'Authorization', items: [{ to: '/rbac', label: 'Role-based access', icon: '🛡' }] },
+  { section: 'Authorization', items: [
+    { to: '/rbac', label: 'Role-based access', icon: '🛡' },
+    { to: '/lifecycle', label: 'Roles & lifecycle', icon: '🔄' },
+  ] },
+  { section: 'Design', items: [{ to: '/flows', label: 'Flow designer', icon: '🧭' }] },
   { section: 'Troubleshoot', items: [
+    { to: '/debug', label: 'Sign-in debugger', icon: '🩺' },
     { to: '/trace', label: 'Protocol trace', icon: '📡' },
     { to: '/tools', label: 'Decoder tools', icon: '🧰' },
   ] },
@@ -105,19 +112,40 @@ function MobileNav({ current }: { current: string }) {
   );
 }
 
+type ResetMode = 'lab' | 'factory' | 'everything';
+type EntraStatus = { admin: { signedIn: boolean; upn?: string }; lab: { setUp: boolean; tenantId?: string } };
+
 function ResetDialog({ onClose, hasOidc }: { onClose: () => void; hasOidc: boolean }) {
-  const [mode, setMode] = useState<'lab' | 'factory'>('lab');
+  const [mode, setMode] = useState<ResetMode>('lab');
   const [signOutIdp, setSignOutIdp] = useState(false);
+  const [permanent, setPermanent] = useState(true);
+  const [rebuild, setRebuild] = useState(false);
+  const [testUsers, setTestUsers] = useState(true);
+  const [signOutAdmin, setSignOutAdmin] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [result, setResult] = useState<any>();
+  const entra = useApi<EntraStatus>('/api/entra-admin/status');
+  const next = useRef<string | null>(null);
+  const jobs = useEntraJob((j: Job) => {
+    if (j.state === 'done' && next.current) window.location.href = next.current;
+  });
+  const adminIn = !!entra.data?.admin.signedIn;
+  const job = result?.mode === 'everything' ? jobs.job : null;
+  const running = job?.state === 'running';
 
   const go = async () => {
     setBusy(true);
     setError(undefined);
     try {
-      const r = await api('/api/admin/reset', { body: { mode, signOutIdp } });
+      const body = mode === 'everything' ? { mode, signOutIdp, permanent, rebuild, testUsers, signOutAdmin } : { mode, signOutIdp };
+      const r = await api('/api/admin/reset', { body });
       setResult(r);
+      if (mode === 'everything') {
+        next.current = r.next ?? null;
+        jobs.setJob(r.job);
+        return;
+      }
       if (r.next) {
         window.location.href = r.next;
         return;
@@ -129,35 +157,76 @@ function ResetDialog({ onClose, hasOidc }: { onClose: () => void; hasOidc: boole
     }
   };
 
+  const option = (m: ResetMode, tone: string, children: ReactNode, disabled = false) => (
+    <label className={`block rounded-lg border p-3 ${disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'} ${mode === m ? tone : 'border-slate-200'}`}>
+      <input type="radio" className="mr-2 accent-indigo-600" checked={mode === m} disabled={disabled} onChange={() => setMode(m)} />
+      {children}
+    </label>
+  );
+
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-slate-900/40 p-4" onClick={onClose}>
-      <div className="w-full max-w-lg rounded-xl bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 grid place-items-center bg-slate-900/40 p-4" onClick={() => (running ? undefined : onClose())}>
+      <div className="max-h-[92vh] w-full max-w-lg overflow-auto rounded-xl bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="border-b border-slate-100 px-5 py-4">
           <h2 className="text-lg font-semibold">Reset the lab</h2>
           <p className="muted">One click puts the lab back to a clean state so you can repeat an exercise.</p>
         </div>
         {!result ? (
-          <div className="space-y-4 px-5 py-4">
-            <label className={`block cursor-pointer rounded-lg border p-3 ${mode === 'lab' ? 'border-indigo-500 bg-indigo-50' : 'border-slate-200'}`}>
-              <input type="radio" className="mr-2 accent-indigo-600" checked={mode === 'lab'} onChange={() => setMode('lab')} />
-              <b>Reset lab state</b> <span className="text-xs text-slate-500">(recommended)</span>
-              <ul className="mt-1 list-disc pl-9 text-sm text-slate-600">
-                <li>Signs out every test session (local logout)</li>
-                <li>Clears the protocol trace, SCIM users/groups and lab progress</li>
-                <li>Turns off all break-it drills</li>
-                <li>Re-creates the Kerberos realm and keytab from the seed</li>
-                <li>
-                  <b>Keeps</b> your connections (Entra tenant, client IDs, secrets) and certificates
-                </li>
-              </ul>
-            </label>
-            <label className={`block cursor-pointer rounded-lg border p-3 ${mode === 'factory' ? 'border-rose-500 bg-rose-50' : 'border-slate-200'}`}>
-              <input type="radio" className="mr-2 accent-rose-600" checked={mode === 'factory'} onChange={() => setMode('factory')} />
-              <b>Factory reset</b>
-              <p className="mt-1 pl-6 text-sm text-slate-600">
-                Everything above, plus deletes connections, generated SP/client certificates, the RBAC policy and the SCIM token, then re-creates defaults from <code>.env</code> and the bootstrap output. Re-upload certificates to Entra afterwards.
-              </p>
-            </label>
+          <div className="space-y-3 px-5 py-4">
+            {option(
+              'lab',
+              'border-indigo-500 bg-indigo-50',
+              <>
+                <b>Reset lab state</b> <span className="text-xs text-slate-500">(recommended)</span>
+                <ul className="mt-1 list-disc pl-9 text-sm text-slate-600">
+                  <li>Signs out every test session (local logout)</li>
+                  <li>Clears the protocol trace, SCIM users/groups and lab progress</li>
+                  <li>Turns off all break-it drills</li>
+                  <li>Re-creates the Kerberos realm and keytab from the seed</li>
+                  <li>
+                    <b>Keeps</b> your connections (Entra tenant, client IDs, secrets) and certificates
+                  </li>
+                </ul>
+              </>,
+            )}
+            {option(
+              'factory',
+              'border-rose-500 bg-rose-50',
+              <>
+                <b>Factory reset</b>
+                <p className="mt-1 pl-6 text-sm text-slate-600">
+                  Everything above, plus deletes connections, generated certificates, the RBAC policy and the SCIM token, then re-creates defaults from <code>.env</code> and the bootstrap output. The Entra apps stay, and so do the certificates Entra holds a copy of.
+                </p>
+              </>,
+            )}
+            {option(
+              'everything',
+              'border-rose-600 bg-rose-50',
+              <>
+                <b>Everything, including Entra</b>
+                <p className="mt-1 pl-6 text-sm text-slate-600">
+                  Deletes the apps tagged <code>trustbench</code> and the <code>tb-</code> test users in Entra, then does a factory reset. Your setup app and the rest of the tenant are not touched.
+                </p>
+                {!adminIn && (
+                  <p className="mt-1 pl-6 text-xs text-amber-700">
+                    Needs an Entra admin: connect one on the{' '}
+                    <a className="underline" href="/entra">
+                      Entra ID admin
+                    </a>{' '}
+                    page.
+                  </p>
+                )}
+                {adminIn && mode === 'everything' && (
+                  <div className="mt-2 space-y-2 pl-6">
+                    <Toggle checked={permanent} onChange={setPermanent} label="Delete permanently" help="Skip the 30-day recycle bin (Deleted applications / Deleted users) so a rebuild can reuse the identifiers." />
+                    <Toggle checked={rebuild} onChange={setRebuild} label="Then set everything up again" help="Runs the one-button setup after the reset: new apps, new IDs." />
+                    {rebuild && <Toggle checked={testUsers} onChange={setTestUsers} label="Create test users again" />}
+                    <Toggle checked={signOutAdmin} onChange={setSignOutAdmin} label="Sign the Entra admin out at the end" />
+                  </div>
+                )}
+              </>,
+              !adminIn,
+            )}
             <Toggle
               checked={signOutIdp}
               onChange={setSignOutIdp}
@@ -169,6 +238,11 @@ function ResetDialog({ onClose, hasOidc }: { onClose: () => void; hasOidc: boole
               }
             />
             {error && <Alert tone="red">{error}</Alert>}
+          </div>
+        ) : result.mode === 'everything' ? (
+          <div className="space-y-2 px-5 py-4 text-sm">
+            {job ? <JobSteps job={job} compact /> : <Spinner />}
+            {job?.state === 'done' && next.current && <Alert tone="blue">Signing you out of the identity provider…</Alert>}
           </div>
         ) : (
           <div className="space-y-2 px-5 py-4 text-sm">
@@ -187,13 +261,19 @@ function ResetDialog({ onClose, hasOidc }: { onClose: () => void; hasOidc: boole
               <button type="button" className="btn-secondary" onClick={onClose}>
                 Cancel
               </button>
-              <button type="button" className={mode === 'factory' ? 'btn-danger' : 'btn-primary'} onClick={go} disabled={busy}>
-                {busy && <Spinner />} {mode === 'factory' ? 'Factory reset' : 'Reset lab'}
+              <button type="button" className={mode === 'lab' ? 'btn-primary' : 'btn-danger'} onClick={go} disabled={busy || (mode === 'everything' && !adminIn)}>
+                {busy && <Spinner />} {mode === 'factory' ? 'Factory reset' : mode === 'everything' ? 'Reset everything' : 'Reset lab'}
               </button>
             </>
           ) : (
-            <button type="button" className="btn-primary" onClick={() => (window.location.href = '/?status=reset')}>
-              Done
+            <button type="button" className="btn-primary" disabled={running} onClick={() => (window.location.href = '/?status=reset')}>
+              {running ? (
+                <>
+                  <Spinner /> Working…
+                </>
+              ) : (
+                'Done'
+              )}
             </button>
           )}
         </div>

@@ -195,6 +195,11 @@ export function EventDetail({ event }: { event: TraceEvent }) {
         <span>{new Date(event.ts).toLocaleString()}</span>
         {event.connection && <span>connection: {event.connection}</span>}
         {event.correlationId && <span className="mono">corr: {event.correlationId.slice(0, 24)}</span>}
+        {(event.level === 'error' || event.level === 'warn') && (
+          <Link className="font-medium text-indigo-600 underline" to={`/debug?event=${event.id}`}>
+            Debug this →
+          </Link>
+        )}
       </div>
       <EventExplanation payload={event.payload} />
       {event.payload !== undefined && event.payload !== null && <Json value={event.payload} maxHeight="max-h-[420px]" />}

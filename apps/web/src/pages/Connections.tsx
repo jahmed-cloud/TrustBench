@@ -421,7 +421,7 @@ function BootstrapCard({ onImported }: { onImported: () => void }) {
   const a = useAction();
   const [msg, setMsg] = useState<string>();
   return (
-    <Card title="Entra bootstrap script">
+    <Card title="Entra apps (bootstrap)" actions={<Link className="btn-secondary btn-sm" to="/entra">Entra ID admin</Link>}>
       {b.data?.present ? (
         <div className="space-y-2 text-sm">
           <p>
@@ -446,8 +446,9 @@ function BootstrapCard({ onImported }: { onImported: () => void }) {
         </div>
       ) : (
         <div className="space-y-2 text-sm text-slate-600">
-          <p>Optional: let a script create the Entra app registrations for you (tagged <code>trustbench</code>):</p>
-          <pre className="pre">docker compose --profile tools run --rm entra-tools bootstrap</pre>
+          <p>
+            Optional: let TrustBench create the Entra app registrations for you (tagged <code>trustbench</code>) from the <Link className="text-indigo-600 underline" to="/entra">Entra ID admin</Link> page: sign in as an admin, then <b>Set up everything</b>.
+          </p>
           <p>Doing it by hand in the portal is the better learning exercise - the labs walk you through it.</p>
         </div>
       )}

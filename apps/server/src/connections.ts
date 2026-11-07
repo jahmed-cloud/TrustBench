@@ -206,10 +206,10 @@ export function readBootstrap(): Record<string, any> | null {
   }
 }
 
-/** Imports the output of `entra-tools bootstrap` (IDs + secrets of the Entra apps it created). */
+/** Imports the bootstrap file written by the one-button Entra setup (IDs + secrets of the Entra apps it created). */
 export function importBootstrap(opts: { onlyIfEmpty?: boolean } = {}) {
   const b = readBootstrap();
-  if (!b?.tenantId) return { imported: false, reason: 'No bootstrap output found (run the entra-tools bootstrap script first).' };
+  if (!b?.tenantId) return { imported: false, reason: 'No bootstrap output found (run "Set up everything" on the Entra ID admin page first).' };
   const oidc = getConnection('entra');
   if (opts.onlyIfEmpty && (oidc?.config as OidcConnConfig | undefined)?.clientId) return { imported: false, reason: 'Entra connection already configured' };
   saveConnection({

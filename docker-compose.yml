@@ -45,6 +45,7 @@ services:
       CLOUDFLARED_METRICS_URL: http://cloudflared:2000
       KEYCLOAK_BROWSER_URL: http://localhost:8180
       KEYCLOAK_BACKCHANNEL_URL: http://keycloak:8080
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
       ENTRA_TENANT_ID: ${ENTRA_TENANT_ID:-}
       ENTRA_CLIENT_ID: ${ENTRA_CLIENT_ID:-}
       ENTRA_CLIENT_SECRET: ${ENTRA_CLIENT_SECRET:-}
@@ -148,17 +149,18 @@ services:
       - ./infra/keycloak/realm-trustbench.json:/opt/keycloak/data/import/realm-trustbench.json:ro
     networks: [labnet]
 
-  # Entra ID bootstrap / teardown helper (Azure CLI + Microsoft Graph)
-  #   docker compose --profile tools run --rm entra-tools bootstrap|status|teardown
-  entra-tools:
-    image: mcr.microsoft.com/azure-cli:latest
+  # Optional Azure CLI sign-in for the Entra ID admin page (device code). The page also works without it,
+  # through your own "TrustBench - Setup" app registration.
+  #   docker compose --profile tools up -d entra-cli
+  entra-cli:
+    build:
+      context: .
+      dockerfile: apps/entra-cli/Dockerfile
     profiles: [tools]
-    entrypoint: ["bash", "/scripts/entra.sh"]
+    restart: unless-stopped
     environment:
-      PUBLIC_BASE_URL: https://localhost:${LAB_PORT:-8443}
+      <<: *internal
     volumes:
-      - ./infra/entra-tools:/scripts:ro
-      - bootstrap:/bootstrap
       - azure-cli-profile:/root/.azure
     networks: [labnet]
 
