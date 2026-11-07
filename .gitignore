@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+*.log
+coverage/
+test-results/
+playwright-report/
+caddy-root.crt
+.DS_Store
+# local dev runs of the server (DATA_DIR defaults to ./data)
+apps/server/data/

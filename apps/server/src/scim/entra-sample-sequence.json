@@ -1,0 +1,233 @@
+{
+  "description": "A provisioning conversation shaped like the requests the Microsoft Entra provisioning service sends (test connection, create, update, group membership, soft-delete, hard-delete). Modelled on the request formats in Microsoft's SCIM documentation; '{userId}' / '{groupId}' are substituted at run time.",
+  "steps": [
+    {
+      "name": "Test connection (random userName)",
+      "method": "GET",
+      "path": "/Users?filter=userName eq \"7c0b5b2e-0a44-4c8f-9f7b-3d2c8e1a0f11\"",
+      "expect": 200,
+      "expectTotal": 0
+    },
+    {
+      "name": "Lookup before create",
+      "method": "GET",
+      "path": "/Users?filter=userName eq \"alex.wilber@contoso.example\"",
+      "expect": 200,
+      "expectTotal": 0
+    },
+    {
+      "name": "Create user",
+      "method": "POST",
+      "path": "/Users",
+      "capture": "userId",
+      "expect": 201,
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User",
+          "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+        ],
+        "externalId": "alexw",
+        "userName": "alex.wilber@contoso.example",
+        "active": true,
+        "displayName": "Alex Wilber",
+        "title": "Engineer",
+        "emails": [
+          {
+            "primary": true,
+            "type": "work",
+            "value": "alex.wilber@contoso.example"
+          }
+        ],
+        "meta": {
+          "resourceType": "User"
+        },
+        "name": {
+          "formatted": "Alex Wilber",
+          "familyName": "Wilber",
+          "givenName": "Alex"
+        },
+        "roles": [
+          {
+            "primary": false,
+            "type": "WindowsAzureActiveDirectoryRole",
+            "display": "Lab Admin",
+            "value": "Lab.Admin"
+          }
+        ],
+        "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User": {
+          "department": "IT",
+          "employeeNumber": "1001"
+        }
+      }
+    },
+    {
+      "name": "Create duplicate (uniqueness)",
+      "method": "POST",
+      "path": "/Users",
+      "expect": 409,
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:User"
+        ],
+        "userName": "ALEX.WILBER@contoso.example",
+        "active": true
+      }
+    },
+    {
+      "name": "Update attributes (Entra casing + filtered path + manager as bare id)",
+      "method": "PATCH",
+      "path": "/Users/{userId}",
+      "expect": 200,
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:PatchOp"
+        ],
+        "Operations": [
+          {
+            "op": "Replace",
+            "path": "displayName",
+            "value": "Alex W."
+          },
+          {
+            "op": "Add",
+            "path": "emails[type eq \"work\"].value",
+            "value": "alex.w@contoso.example"
+          },
+          {
+            "op": "Add",
+            "path": "phoneNumbers[type eq \"mobile\"].value",
+            "value": "+1 555 0100"
+          },
+          {
+            "op": "Replace",
+            "path": "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User:department",
+            "value": "Security"
+          },
+          {
+            "op": "Add",
+            "path": "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User:manager",
+            "value": "mgr-0001"
+          }
+        ]
+      },
+      "assert": {
+        "displayName": "Alex W.",
+        "emails[0].value": "alex.w@contoso.example",
+        "phoneNumbers[0].value": "+1 555 0100",
+        "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User.department": "Security",
+        "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User.manager.value": "mgr-0001"
+      }
+    },
+    {
+      "name": "Lookup group",
+      "method": "GET",
+      "path": "/Groups?excludedAttributes=members&filter=displayName eq \"Lab Editors\"",
+      "expect": 200,
+      "expectTotal": 0
+    },
+    {
+      "name": "Create group",
+      "method": "POST",
+      "path": "/Groups",
+      "capture": "groupId",
+      "expect": 201,
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:Group"
+        ],
+        "externalId": "f1e2d3c4",
+        "displayName": "Lab Editors",
+        "members": []
+      }
+    },
+    {
+      "name": "Add member",
+      "method": "PATCH",
+      "path": "/Groups/{groupId}",
+      "expect": 200,
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:PatchOp"
+        ],
+        "Operations": [
+          {
+            "op": "Add",
+            "path": "members",
+            "value": [
+              {
+                "value": "{userId}"
+              }
+            ]
+          }
+        ]
+      },
+      "assert": {
+        "members[0].value": "{userId}"
+      }
+    },
+    {
+      "name": "Soft delete (active = \"False\" string)",
+      "method": "PATCH",
+      "path": "/Users/{userId}",
+      "expect": 200,
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:PatchOp"
+        ],
+        "Operations": [
+          {
+            "op": "Replace",
+            "path": "active",
+            "value": "False"
+          }
+        ]
+      },
+      "assert": {
+        "active": false
+      }
+    },
+    {
+      "name": "Remove member",
+      "method": "PATCH",
+      "path": "/Groups/{groupId}",
+      "expect": 200,
+      "body": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:PatchOp"
+        ],
+        "Operations": [
+          {
+            "op": "Remove",
+            "path": "members",
+            "value": [
+              {
+                "value": "{userId}"
+              }
+            ]
+          }
+        ]
+      },
+      "assert": {
+        "members.length": 0
+      }
+    },
+    {
+      "name": "Hard delete",
+      "method": "DELETE",
+      "path": "/Users/{userId}",
+      "expect": 204
+    },
+    {
+      "name": "Gone",
+      "method": "GET",
+      "path": "/Users/{userId}",
+      "expect": 404
+    },
+    {
+      "name": "Delete group",
+      "method": "DELETE",
+      "path": "/Groups/{groupId}",
+      "expect": 204
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+	# Use Caddy's internal CA for https://localhost. Trust it with scripts/trust-ca.ps1 (optional).
+	local_certs
+	skip_install_trust
+	admin off
+}
+
+# Main lab entry point (published on 127.0.0.1 only).
+https://localhost:8443 {
+	tls internal
+	encode gzip
+
+	# Internal service-to-service endpoints are never exposed to the browser.
+	handle /internal/* {
+		respond "Not found" 404
+	}
+
+	# Protected resource API used by the OAuth2 / RBAC labs.
+	handle_path /lab-api/* {
+		reverse_proxy lab-api:4000
+	}
+
+	handle {
+		reverse_proxy server:3000
+	}
+}
+
+# Tunnel listener: the cloudflared quick tunnel points here. Only SCIM is exposed.
+http://:8081 {
+	@scim path /scim/v2 /scim/v2/*
+	handle @scim {
+		reverse_proxy server:3000
+	}
+	handle {
+		respond "Only /scim/v2 is exposed through the tunnel" 404
+	}
+}

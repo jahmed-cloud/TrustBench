@@ -1,0 +1,491 @@
+{
+  "realm": "sso-lab",
+  "displayName": "SSO Lab (offline practice IdP)",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "accessTokenLifespan": 900,
+  "ssoSessionIdleTimeout": 3600,
+  "oauth2DeviceCodeLifespan": 600,
+  "oauth2DevicePollingInterval": 5,
+  "roles": {
+    "realm": [
+      {
+        "name": "Lab.Admin",
+        "description": "Full access to the lab protected area"
+      },
+      {
+        "name": "Lab.Editor",
+        "description": "Editor area"
+      },
+      {
+        "name": "Lab.Viewer",
+        "description": "Read-only area"
+      },
+      {
+        "name": "Lab.Read.All",
+        "description": "Application permission: read lab data (client credentials)"
+      },
+      {
+        "name": "Lab.Write.All",
+        "description": "Application permission: write lab data (client credentials)"
+      }
+    ]
+  },
+  "groups": [
+    {
+      "name": "lab-editors",
+      "path": "/lab-editors",
+      "realmRoles": [
+        "Lab.Editor"
+      ]
+    },
+    {
+      "name": "lab-everyone",
+      "path": "/lab-everyone",
+      "realmRoles": []
+    }
+  ],
+  "users": [
+    {
+      "username": "kc-admin",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "kc-admin@sso-lab.test",
+      "firstName": "Ada",
+      "lastName": "Admin",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Admin-Lab-Pass1",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-sso-lab",
+        "Lab.Admin"
+      ],
+      "groups": [
+        "/lab-everyone"
+      ]
+    },
+    {
+      "username": "kc-editor",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "kc-editor@sso-lab.test",
+      "firstName": "Eddie",
+      "lastName": "Editor",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Editor-Lab-Pass1",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-sso-lab"
+      ],
+      "groups": [
+        "/lab-editors",
+        "/lab-everyone"
+      ]
+    },
+    {
+      "username": "kc-viewer",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "kc-viewer@sso-lab.test",
+      "firstName": "Vera",
+      "lastName": "Viewer",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Viewer-Lab-Pass1",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-sso-lab",
+        "Lab.Viewer"
+      ],
+      "groups": [
+        "/lab-everyone"
+      ]
+    },
+    {
+      "username": "kc-norole",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "kc-norole@sso-lab.test",
+      "firstName": "Nora",
+      "lastName": "Norole",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Norole-Lab-Pass1",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-sso-lab"
+      ],
+      "groups": [
+        "/lab-everyone"
+      ]
+    },
+    {
+      "username": "service-account-sso-lab-web",
+      "enabled": true,
+      "serviceAccountClientId": "sso-lab-web",
+      "realmRoles": [
+        "default-roles-sso-lab",
+        "Lab.Read.All"
+      ]
+    }
+  ],
+  "clientScopes": [
+    {
+      "name": "basic",
+      "description": "OpenID Connect built-in: sub, auth_time",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "sub",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-sub-mapper",
+          "config": {
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "auth_time",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usersessionmodel-note-mapper",
+          "config": {
+            "user.session.note": "AUTH_TIME",
+            "claim.name": "auth_time",
+            "jsonType.label": "long",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "profile",
+      "description": "OpenID Connect built-in scope: profile",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "true",
+        "consent.screen.text": "User profile"
+      },
+      "protocolMappers": [
+        {
+          "name": "full name",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-full-name-mapper",
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "username",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "username",
+            "claim.name": "preferred_username",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "given name",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "firstName",
+            "claim.name": "given_name",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "family name",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "lastName",
+            "claim.name": "family_name",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "email",
+      "description": "OpenID Connect built-in scope: email",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "true",
+        "consent.screen.text": "Email address"
+      },
+      "protocolMappers": [
+        {
+          "name": "email",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "email",
+            "claim.name": "email",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "email verified",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-property-mapper",
+          "config": {
+            "user.attribute": "emailVerified",
+            "claim.name": "email_verified",
+            "jsonType.label": "boolean",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Lab.Read",
+      "description": "Read lab data (delegated)",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "true",
+        "consent.screen.text": "Read lab data"
+      },
+      "protocolMappers": [
+        {
+          "name": "lab-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "sso-lab-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Lab.Write",
+      "description": "Write lab data (delegated)",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "true",
+        "consent.screen.text": "Change lab data"
+      },
+      "protocolMappers": [
+        {
+          "name": "lab-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "sso-lab-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "sso-lab-web",
+      "name": "SSO Lab web app (OIDC)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "sso-lab-keycloak-dev-secret",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "frontchannelLogout": true,
+      "fullScopeAllowed": true,
+      "redirectUris": [
+        "https://localhost:8443/oidc/keycloak/callback"
+      ],
+      "webOrigins": [
+        "https://localhost:8443"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "",
+        "oauth2.device.authorization.grant.enabled": "true",
+        "post.logout.redirect.uris": "https://localhost:8443/oidc/keycloak/logged-out",
+        "frontchannel.logout.url": "https://localhost:8443/oidc/keycloak/frontchannel-logout",
+        "frontchannel.logout.session.required": "true",
+        "use.refresh.tokens": "true"
+      },
+      "defaultClientScopes": [
+        "basic",
+        "profile",
+        "email"
+      ],
+      "optionalClientScopes": [
+        "offline_access",
+        "Lab.Read",
+        "Lab.Write"
+      ],
+      "protocolMappers": [
+        {
+          "name": "roles (top-level, like Entra)",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "roles",
+            "multivalued": "true",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "urn:sso-lab:sp:keycloak-saml",
+      "name": "SSO Lab web app (SAML)",
+      "enabled": true,
+      "protocol": "saml",
+      "frontchannelLogout": true,
+      "fullScopeAllowed": true,
+      "redirectUris": [
+        "https://localhost:8443/saml/keycloak-saml/*"
+      ],
+      "baseUrl": "https://localhost:8443/test/saml?conn=keycloak-saml",
+      "attributes": {
+        "saml.assertion.signature": "true",
+        "saml.server.signature": "true",
+        "saml.client.signature": "false",
+        "saml.encrypt": "false",
+        "saml.force.post.binding": "true",
+        "saml.authnstatement": "true",
+        "saml.signature.algorithm": "RSA_SHA256",
+        "saml_signature_canonicalization_method": "http://www.w3.org/2001/10/xml-exc-c14n#",
+        "saml_name_id_format": "email",
+        "saml_force_name_id_format": "false",
+        "saml_assertion_consumer_url_post": "https://localhost:8443/saml/keycloak-saml/acs",
+        "saml_single_logout_service_url_redirect": "https://localhost:8443/saml/keycloak-saml/slo",
+        "saml_idp_initiated_sso_url_name": "sso-lab",
+        "saml_idp_initiated_sso_relay_state": "/test/saml?conn=keycloak-saml"
+      },
+      "protocolMappers": [
+        {
+          "name": "Role",
+          "protocol": "saml",
+          "protocolMapper": "saml-role-list-mapper",
+          "config": {
+            "single": "true",
+            "attribute.nameformat": "Basic",
+            "attribute.name": "Role"
+          }
+        },
+        {
+          "name": "email",
+          "protocol": "saml",
+          "protocolMapper": "saml-user-property-mapper",
+          "config": {
+            "user.attribute": "email",
+            "friendly.name": "email",
+            "attribute.nameformat": "Basic",
+            "attribute.name": "email"
+          }
+        },
+        {
+          "name": "name",
+          "protocol": "saml",
+          "protocolMapper": "saml-user-property-mapper",
+          "config": {
+            "user.attribute": "username",
+            "friendly.name": "name",
+            "attribute.nameformat": "Basic",
+            "attribute.name": "name"
+          }
+        },
+        {
+          "name": "givenName",
+          "protocol": "saml",
+          "protocolMapper": "saml-user-property-mapper",
+          "config": {
+            "user.attribute": "firstName",
+            "attribute.nameformat": "Basic",
+            "attribute.name": "givenName"
+          }
+        },
+        {
+          "name": "groups",
+          "protocol": "saml",
+          "protocolMapper": "saml-group-membership-mapper",
+          "config": {
+            "single": "true",
+            "full.path": "false",
+            "attribute.nameformat": "Basic",
+            "attribute.name": "groups"
+          }
+        }
+      ]
+    }
+  ],
+  "defaultDefaultClientScopes": [
+    "basic",
+    "profile",
+    "email"
+  ]
+}
