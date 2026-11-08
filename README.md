@@ -37,6 +37,13 @@ Open **https://localhost:8443**. The certificate comes from a local CA that Cadd
 .\scripts\trust-ca.ps1
 ```
 
+### Finding your way around
+
+The menu follows the order you work in: **Start here** (dashboard, guided labs, flow designer), **Set up** (Entra ID admin, connections), **Test sign-in** (OIDC, OAuth 2.0, SAML, Kerberos), **Identity & access** (SCIM, RBAC, roles and lifecycle) and **Troubleshoot** (sign-in debugger, protocol trace, decoder tools).
+
+- Every page has a **How to use this page** panel under its title: the steps, things worth knowing, the labs that practise it and the specs behind it. Press <kbd>?</kbd> or click **Help** in the top bar to open or close it.
+- Press <kbd>Ctrl</kbd>+<kbd>K</kbd> (or <kbd>/</kbd>) to jump to any page or lab by name.
+
 ### Practise without a tenant (Keycloak)
 
 ```bash

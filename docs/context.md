@@ -38,7 +38,7 @@ A Docker-based workbench where SSO engineers learn to **configure** single sign-
 
 - Stack builds and runs. Tests:
   - unit 108/108, including the Entra setup against a fake Microsoft Graph and JML on Keycloak and Entra against fakes
-  - e2e 20/20, offline against Keycloak and the KDC, including JML with its per-protocol checks
+  - e2e 24 (20 + 4 navigation), offline against Keycloak and the KDC, including JML with its per-protocol checks
   - Kerberos agent 4/4
   - Azure CLI agent smoke-tested in its container
 - Not yet tried against a real Entra tenant: admin sign-in, "Set up everything", drills, the Entra JML path, reset everything, OIDC/SAML sign-in and the SCIM tunnel. The owner will do that with their tenant (checklist in [testing.md](testing.md)).

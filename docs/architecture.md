@@ -46,7 +46,7 @@ Internal calls between containers carry `INTERNAL_TOKEN`.
 | `apps/server/src/debugger.ts` | Sign-in debugger: detects what was pasted (event, JWT, SAML, URL, AADSTS, Kerberos) and returns findings with fixes and links; Entra sign-in logs |
 | `apps/server/src/flows.ts` | Flow designer: app type + audience + needs → protocol, grant, sequence, Entra checklist |
 | `apps/entra-cli/` | Azure CLI agent: `/status`, `/login` (device code), `/token`, `/logout`, protected by `INTERNAL_TOKEN` |
-| `apps/web/src/` | React 19 UI: `pages/*`, `components/{ui,trace,identity,Layout}.tsx`, `api.ts` |
+| `apps/web/src/` | React 19 UI: `pages/*`, `components/{ui,trace,identity,Layout,PageHelp,CommandPalette}.tsx`, `api.ts`. `site.ts` is the one registry for the menu sections, page titles, the Ctrl+K palette and each page's help text |
 | `apps/lab-api`, `apps/krb-app`, `apps/krb-client`, `infra/kerberos` | Protected API and Kerberos lab |
 | `labs/` | Guided labs: markdown with YAML front matter; `checks` are evaluated against trace and session |
 | `apps/server/test/` | Vitest; `fake-graph.ts` is an in-memory Microsoft Graph for the Entra admin tests |

@@ -37,6 +37,8 @@ Things to remember between work sessions. Each entry says what is true and why i
 - Reset re-seeds the Kerberos realm, which writes `kdc.log` trace events right after `admin.reset`. Tests should not expect an empty trace after a reset.
 - **`setSetting(key, null)` means "cleared":** `getSetting` returns the fallback for a stored `null` (it used to return `null`, which crashed `testUsers().map` after a teardown).
 - **Unit tests set `BOOTSTRAP_DIR`** to a temp folder (`test/helpers.ts`); otherwise the Entra setup tests would write `entra.json` into the repo.
+- **Help text vs e2e selectors:** Playwright `getByText('…')` is a substring match and counts hidden elements. Help panels render their body only when open (closed by default), and help strings must not repeat texts the e2e tests look up (for example the Entra card titles, the flow designer grant names, button names like *Reset lab*, *Analyze*, *Cancel*).
+- **The Claude in-app browser pane does not trust Caddy's local CA**, so it cannot open https://localhost:8443. For visual checks use Playwright from `tests/e2e` (its config sets `ignoreHTTPSErrors`).
 - **Host has no Python.** Scripted edits go in `.cjs` files in the scratchpad (written with the Write tool), not inline `node -e` or bash heredocs with JSX or template literals: the quoting breaks.
 - **KDC passwords** must match `[A-Za-z0-9!#%^*()_+=\-.,:~]{8,64}` (no `?` or `@`); the JML password generator uses only letters, digits and `-+=#`.
 - **KDC agent `GET /principals` answers `{ principals: [{ name, kvno, attributes, builtin }] }`**, not a bare array. A locked principal shows `DISALLOW_ALL_TIX` in `attributes`.

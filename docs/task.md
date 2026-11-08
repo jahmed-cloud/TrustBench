@@ -48,4 +48,10 @@ Status as of 2026-11-09. `[x]` done, `[~]` in progress, `[ ]` to do. Details for
   - Fixed: the Entra joiner now refuses up front when `tb-jml@<domain>` exists without the TrustBench marker (it used to fail later on a duplicate UPN)
   - A KDC agent outage during a step is a 503 that names the cause, not "fetch failed"
   - e2e now asserts the sign-in, roles, SCIM and Kerberos checks after every JML step, against the real Keycloak and KDC
+- [x] 2026-11-09 **Menu, UI and help text**
+  - Menu regrouped by workflow: Start here, Set up, Test sign-in, Identity & access, Troubleshoot; one registry (`apps/web/src/site.ts`) drives the menu, page titles, breadcrumb, palette and help
+  - "How to use this page" panel on every page (steps, things worth knowing, related labs with progress, primary sources); `?` or the Help button toggles it, remembered per page
+  - Ctrl+K / `/` palette to jump to any page or lab; mobile menu is a drawer (was a `<select>` that reloaded the page)
+  - Polish: active-item marker, breadcrumb, scroll to top on page change, visible keyboard focus, cards no longer overflow on phones
+  - e2e `06-navigation.spec.ts` (4 tests)
 - [x] 2026-11-09 `scripts/reset.ps1 -Everything` (`-KeepInRecycleBin`, `-Rebuild`, `-TestUsers`, `-SignOutAdmin`): asks for the tenant ID, then follows the job

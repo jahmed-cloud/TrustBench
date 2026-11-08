@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Route, Routes } from 'react-router';
+import { BrowserRouter, Link, Route, Routes } from 'react-router';
 import './index.css';
 import { Layout } from './components/Layout.tsx';
 import { TraceProvider } from './components/trace.tsx';
@@ -22,13 +22,14 @@ import { FlowDesigner } from './pages/FlowDesigner.tsx';
 
 function NotFound() {
   return (
-    <div className="card card-b text-center">
+    <div className="card card-b mx-auto max-w-lg text-center">
       <h1 className="h1">Page not found</h1>
-      <p className="muted mt-2">
-        <a className="text-indigo-600 underline" href="/">
-          Back to the dashboard
-        </a>
-      </p>
+      <p className="muted mt-2">That page does not exist. Press <kbd className="rounded border border-slate-200 px-1">/</kbd> to jump to a page or lab, or go:</p>
+      <div className="mt-4 flex flex-wrap justify-center gap-2">
+        <Link className="btn-primary" to="/">Dashboard</Link>
+        <Link className="btn-secondary" to="/labs">Guided labs</Link>
+        <Link className="btn-secondary" to="/debug">Sign-in debugger</Link>
+      </div>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { Check } from '../api.ts';
+import { PageHelp } from './PageHelp.tsx';
 
 export function Card({ title, actions, children, className = '', bodyClass = 'card-b' }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; bodyClass?: string }) {
   return (
@@ -15,14 +16,18 @@ export function Card({ title, actions, children, className = '', bodyClass = 'ca
   );
 }
 
-export function PageHeader({ title, subtitle, actions }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode }) {
+/** Page title, one-line purpose and actions; the "How to use this page" panel (site.ts) sits under it. */
+export function PageHeader({ title, subtitle, actions, help = true }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; help?: boolean }) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 className="h1">{title}</h1>
-        {subtitle && <p className="mt-1 max-w-3xl text-sm text-slate-600">{subtitle}</p>}
+    <div className="mb-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="h1">{title}</h1>
+          {subtitle && <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-600">{subtitle}</p>}
+        </div>
+        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {help && <PageHelp />}
     </div>
   );
 }

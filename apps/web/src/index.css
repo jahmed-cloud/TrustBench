@@ -6,7 +6,7 @@
 }
 
 @layer components {
-  .card { @apply rounded-xl border border-slate-200 bg-white shadow-sm; }
+  .card { @apply min-w-0 rounded-xl border border-slate-200 bg-white shadow-sm; }
   .card-h { @apply flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3; }
   .card-b { @apply p-4; }
   .btn { @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50; }
@@ -20,7 +20,7 @@
   .mono { @apply font-mono text-xs; }
   .pre { @apply overflow-auto rounded-lg bg-slate-900 p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap break-all text-slate-100; }
   .chip { @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium; }
-  .h1 { @apply text-2xl font-bold text-slate-900; }
+  .h1 { @apply text-xl font-bold text-slate-900 sm:text-2xl; }
   .h2 { @apply text-base font-semibold text-slate-900; }
   .muted { @apply text-sm text-slate-500; }
   .tbl { @apply w-full text-left text-sm; }
@@ -47,3 +47,6 @@
 .prose-lab td { @apply border border-slate-200 px-3 py-1.5 align-top; }
 .prose-lab hr { @apply my-8 border-slate-200; }
 .prose-lab strong { @apply font-semibold text-slate-900; }
+
+/* Keyboard focus is always visible (mouse clicks don't show it). */
+a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--color-indigo-500); outline-offset: 2px; border-radius: 0.5rem; }

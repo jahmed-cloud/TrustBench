@@ -61,3 +61,6 @@ While the Entra apps exist, a factory reset keeps the `entra` / `entra-saml` cer
 Found while building the fake Graph:
 - **Tag first.** The non-gallery SAML template creates untagged objects. Setup now tags the app and service principal straight after creating them, so a later failure never leaves an orphan the guard would refuse to delete.
 - **Purge old leftovers too.** A permanent reset now also purges TrustBench-tagged apps that an earlier non-permanent reset left in the recycle bin. Otherwise those keep the SAML identifier taken, and a rebuild fails.
+
+### D-019 One registry for menu, titles, search and help (2026-11-09)
+`apps/web/src/site.ts` lists every page once: section, label, icon, one-line blurb, search keywords and its help (intro, steps, tips, related lab IDs, primary sources). The sidebar, mobile drawer, breadcrumb, document title, Ctrl+K palette and the "How to use this page" panel all read it, so a new page is added in one place and its help cannot drift from the menu. Help is shown in the page (under the title, collapsed by default, remembered per page) rather than in a separate help site, because learners need it next to the controls it describes. The menu is grouped by workflow (start → set up → test → identity & access → troubleshoot) instead of by protocol family.

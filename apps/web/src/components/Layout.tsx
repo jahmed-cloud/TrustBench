@@ -1,114 +1,167 @@
-import { useRef, useState, type ReactNode } from 'react';
-import { NavLink, useLocation } from 'react-router';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link, NavLink, useLocation } from 'react-router';
 import { api, useApi, type State } from '../api.ts';
+import { NAV, pageFor } from '../site.ts';
 import { Alert, Badge, PROTOCOL_TONE, Spinner, Toggle } from './ui.tsx';
 import { useTrace, useTraceEffect } from './trace.tsx';
 import { JobSteps, useEntraJob, type Job } from './job.tsx';
-
-const NAV: Array<{ section: string; items: Array<{ to: string; label: string; icon: string }> }> = [
-  { section: 'Lab', items: [
-    { to: '/', label: 'Dashboard', icon: '◎' },
-    { to: '/labs', label: 'Guided labs', icon: '📘' },
-    { to: '/connections', label: 'Connections', icon: '🔌' },
-    { to: '/entra', label: 'Entra ID admin', icon: '🏢' },
-  ] },
-  { section: 'Test protocols', items: [
-    { to: '/test/oidc', label: 'OpenID Connect', icon: '🪪' },
-    { to: '/test/oauth2', label: 'OAuth 2.0 flows', icon: '🔑' },
-    { to: '/test/saml', label: 'SAML 2.0', icon: '📜' },
-    { to: '/kerberos', label: 'Kerberos / SPNEGO', icon: '🎟' },
-    { to: '/scim-lab', label: 'SCIM provisioning', icon: '👥' },
-  ] },
-  { section: 'Authorization', items: [
-    { to: '/rbac', label: 'Role-based access', icon: '🛡' },
-    { to: '/lifecycle', label: 'Roles & lifecycle', icon: '🔄' },
-  ] },
-  { section: 'Design', items: [{ to: '/flows', label: 'Flow designer', icon: '🧭' }] },
-  { section: 'Troubleshoot', items: [
-    { to: '/debug', label: 'Sign-in debugger', icon: '🩺' },
-    { to: '/trace', label: 'Protocol trace', icon: '📡' },
-    { to: '/tools', label: 'Decoder tools', icon: '🧰' },
-  ] },
-];
+import { HelpButton, HelpProvider } from './PageHelp.tsx';
+import { CommandPalette, useCommandPalette } from './CommandPalette.tsx';
 
 export function Layout({ children }: { children: ReactNode }) {
   const [resetOpen, setResetOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const palette = useCommandPalette();
   const state = useApi<State>('/api/state');
-  const { connected } = useTrace();
   const loc = useLocation();
   // Keep the header's "who is signed in" fresh as flows complete.
   useTraceEffect((e) => /signed|validated|token|logout|reset/.test(e.step), () => void state.reload());
 
+  const page = pageFor(loc.pathname);
+  useEffect(() => {
+    document.title = page ? (page.to === '/' ? 'TrustBench' : `${page.label} · TrustBench`) : 'TrustBench';
+  }, [page]);
+  // New page: close the mobile menu and start at the top.
+  useEffect(() => {
+    setMenuOpen(false);
+    window.scrollTo(0, 0);
+  }, [loc.pathname]);
+
   const identities = state.data?.identities ?? [];
   return (
-    <div className="flex min-h-screen">
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">
-        <div className="flex items-center gap-2 px-4 py-4">
-          <div className="grid h-9 w-9 place-items-center rounded-lg bg-indigo-600 text-lg text-white">🔐</div>
-          <div>
-            <div className="font-bold text-slate-900">TrustBench</div>
-            <div className="text-xs text-slate-500">Entra ID · OIDC · SAML · Kerberos · SCIM</div>
+    <HelpProvider>
+      <div className="flex min-h-screen">
+        <aside className="sticky top-0 hidden h-screen w-64 shrink-0 border-r border-slate-200 bg-white lg:flex">
+          <SideNav onSearch={() => palette.setOpen(true)} />
+        </aside>
+
+        {menuOpen && (
+          <div className="fixed inset-0 z-40 bg-slate-900/40 lg:hidden" onClick={() => setMenuOpen(false)}>
+            <div role="dialog" aria-modal="true" aria-label="Menu" className="flex h-full w-72 max-w-[85vw] bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
+              <SideNav
+                onSearch={() => {
+                  setMenuOpen(false);
+                  palette.setOpen(true);
+                }}
+                onClose={() => setMenuOpen(false)}
+              />
+            </div>
           </div>
-        </div>
-        <nav className="flex-1 overflow-auto px-2 pb-4">
-          {NAV.map((g) => (
-            <div key={g.section} className="mt-3">
-              <div className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">{g.section}</div>
-              {g.items.map((i) => (
-                <NavLink
-                  key={i.to}
-                  to={i.to}
-                  end={i.to === '/'}
-                  className={({ isActive }) => `flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm ${isActive ? 'bg-indigo-50 font-semibold text-indigo-700' : 'text-slate-700 hover:bg-slate-100'}`}
-                >
-                  <span className="w-5 text-center">{i.icon}</span>
-                  {i.label}
-                </NavLink>
+        )}
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="bg-amber-100 px-4 py-1 text-center text-xs font-medium text-amber-900">
+            Training lab - runs locally on 127.0.0.1. Use test tenants and test accounts only; never point it at production apps.
+          </div>
+          <header className="sticky top-0 z-20 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-slate-200 bg-white/90 px-4 py-2 backdrop-blur">
+            <button type="button" className="btn-ghost px-2 lg:hidden" aria-label="Open menu" onClick={() => setMenuOpen(true)}>
+              <span aria-hidden className="text-lg leading-none">☰</span>
+            </button>
+            {page && (
+              <nav aria-label="Breadcrumb" className="hidden min-w-0 items-center gap-1.5 text-sm md:flex">
+                <span className="text-slate-400">{page.section}</span>
+                <span aria-hidden className="text-slate-300">›</span>
+                <Link to={page.to} className="truncate font-medium text-slate-700 hover:text-indigo-700">
+                  {page.label}
+                </Link>
+              </nav>
+            )}
+            <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2">
+              <span className={`text-xs font-semibold uppercase tracking-wide text-slate-400 ${identities.length ? '' : 'hidden sm:inline'}`}>Signed in</span>
+              {identities.length === 0 && <span className="hidden text-sm text-slate-500 sm:inline">nobody (no test sessions)</span>}
+              {identities.map((i) => (
+                <Badge key={i.key} tone={PROTOCOL_TONE[i.protocol] ?? 'slate'} title={`${i.subject}\nroles: ${i.roles.join(', ') || 'none'}`}>
+                  {i.protocol.toUpperCase()} · {i.connection} · {i.name ?? i.email ?? i.subject}
+                </Badge>
               ))}
             </div>
-          ))}
-        </nav>
-        <div className="border-t border-slate-200 px-4 py-3 text-xs text-slate-500">
-          <span className={`mr-1 inline-block h-2 w-2 rounded-full ${connected ? 'bg-emerald-500' : 'bg-slate-300'}`} />
-          {connected ? 'Connected to lab server' : 'Connecting…'}
+            <div className="flex items-center gap-2">
+              <button type="button" className="btn-ghost px-2 lg:hidden" aria-label="Jump to a page or lab" onClick={() => palette.setOpen(true)}>
+                <span aria-hidden>⌕</span>
+              </button>
+              <HelpButton />
+              <button type="button" className="btn-danger" onClick={() => setResetOpen(true)} title="One-click reset">
+                ⟲ Reset lab
+              </button>
+            </div>
+          </header>
+          <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 lg:px-6">{children}</main>
         </div>
-      </aside>
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="bg-amber-100 px-4 py-1 text-center text-xs font-medium text-amber-900">
-          Training lab - runs locally on 127.0.0.1. Use test tenants and test accounts only; never point it at production apps.
-        </div>
-        <header className="sticky top-0 z-20 flex flex-wrap items-center gap-3 border-b border-slate-200 bg-white/90 px-4 py-2 backdrop-blur">
-          <MobileNav current={loc.pathname} />
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">Signed in</span>
-            {identities.length === 0 && <span className="text-sm text-slate-500">nobody (no test sessions)</span>}
-            {identities.map((i) => (
-              <Badge key={i.key} tone={PROTOCOL_TONE[i.protocol] ?? 'slate'} title={`${i.subject}\nroles: ${i.roles.join(', ') || 'none'}`}>
-                {i.protocol.toUpperCase()} · {i.connection} · {i.name ?? i.email ?? i.subject}
-              </Badge>
-            ))}
-          </div>
-          <button type="button" className="btn-danger" onClick={() => setResetOpen(true)} title="One-click reset">
-            ⟲ Reset lab
-          </button>
-        </header>
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">{children}</main>
+        {resetOpen && <ResetDialog onClose={() => setResetOpen(false)} hasOidc={identities.some((i) => i.protocol === 'oidc')} />}
+        {palette.open && <CommandPalette onClose={() => palette.setOpen(false)} />}
       </div>
-      {resetOpen && <ResetDialog onClose={() => setResetOpen(false)} hasOidc={identities.some((i) => i.protocol === 'oidc')} />}
-    </div>
+    </HelpProvider>
   );
 }
 
-function MobileNav({ current }: { current: string }) {
+function SideNav({ onSearch, onClose }: { onSearch: () => void; onClose?: () => void }) {
+  const { connected } = useTrace();
   return (
-    <select className="input w-auto lg:hidden" value={current} onChange={(e) => (window.location.href = e.target.value)}>
-      {NAV.flatMap((g) => g.items).map((i) => (
-        <option key={i.to} value={i.to}>
-          {i.label}
-        </option>
-      ))}
-    </select>
+    <div className="flex h-full w-full flex-col">
+      <div className="flex items-center gap-2 px-4 pt-4 pb-3">
+        <Link to="/" className="flex min-w-0 flex-1 items-center gap-2" aria-label="TrustBench home">
+          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-indigo-600 text-lg text-white">🔐</div>
+          <div className="min-w-0">
+            <div className="font-bold text-slate-900">TrustBench</div>
+            <div className="truncate text-[11px] text-slate-500">SSO training lab · Entra ID first</div>
+          </div>
+        </Link>
+        {onClose && (
+          <button type="button" className="btn-ghost px-2" aria-label="Close menu" onClick={onClose}>
+            ✕
+          </button>
+        )}
+      </div>
+      <div className="px-3 pb-1">
+        <button
+          type="button"
+          onClick={onSearch}
+          className="flex w-full items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-left text-sm text-slate-500 transition hover:border-indigo-300 hover:bg-white"
+        >
+          <span aria-hidden>⌕</span>
+          <span className="flex-1">Jump to…</span>
+          <kbd className="rounded border border-slate-200 bg-white px-1.5 text-[10px] text-slate-500">Ctrl K</kbd>
+        </button>
+      </div>
+      <nav aria-label="Main" className="flex-1 overflow-y-auto px-3 pb-4">
+        {NAV.map((g) => (
+          <div key={g.title} className="mt-4">
+            <div className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">{g.title}</div>
+            <ul className="space-y-0.5">
+              {g.items.map((i) => (
+                <li key={i.to}>
+                  <NavLink
+                    to={i.to}
+                    end={i.to === '/'}
+                    title={i.blurb}
+                    className={({ isActive }) =>
+                      `relative flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm transition ${isActive ? 'bg-indigo-50 font-semibold text-indigo-700' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'}`
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        {isActive && <span aria-hidden className="absolute inset-y-1.5 -left-3 w-1 rounded-r bg-indigo-600" />}
+                        <span aria-hidden className="w-5 text-center">{i.icon}</span>
+                        <span className="truncate">{i.label}</span>
+                      </>
+                    )}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </nav>
+      <div className="space-y-1 border-t border-slate-200 px-4 py-3 text-xs text-slate-500">
+        <div>
+          <span className={`mr-1.5 inline-block h-2 w-2 rounded-full ${connected ? 'bg-emerald-500' : 'bg-slate-300'}`} />
+          {connected ? 'Connected to lab server' : 'Connecting…'}
+        </div>
+        <div className="text-[11px] text-slate-400">
+          <kbd className="rounded border border-slate-200 px-1">?</kbd> page help · <kbd className="rounded border border-slate-200 px-1">/</kbd> jump to
+        </div>
+      </div>
+    </div>
   );
 }
 
