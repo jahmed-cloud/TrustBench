@@ -1,6 +1,6 @@
 # Task board
 
-Status as of 2026-11-08. `[x]` done, `[~]` in progress, `[ ]` to do. Details for the Entra admin work are in [plans/entra-admin.md](plans/entra-admin.md).
+Status as of 2026-11-09. `[x]` done, `[~]` in progress, `[ ]` to do. Details for the Entra admin work are in [plans/entra-admin.md](plans/entra-admin.md).
 
 ## Next
 
@@ -12,9 +12,7 @@ Status as of 2026-11-08. `[x]` done, `[~]` in progress, `[ ]` to do. Details for
 
 - [ ] Okta provider adapter (`apps/server/src/providers/okta.ts`) and `labs/okta/`
 - [ ] SAML claims customisation through Graph (claims mapping / custom claims policy)
-- [ ] Conditional Access drills (report-only policies) for the debugger
-- [ ] JML unit tests with a fake Keycloak admin API (today JML is covered by e2e only)
-- [ ] `scripts/reset.ps1 -Everything` (needs the job polling the Reset dialog does)
+- [~] Conditional Access: concept + hardening lab done ([labs/concepts/conditional-access.md](../labs/concepts/conditional-access.md)). Next (code): a **read-only CA posture check** in the Entra admin / debugger that reads CA policies (`Policy.Read.All`) and flags gaps against the lab checklist. Keep it read-only and own-tenant; do **not** create/modify CA policies from TrustBench (tenant-wide blast radius, outside the tagged-object guard)
 - [ ] Optional: make the repo public, add CI (unit + e2e with Keycloak)
 
 ## Done
@@ -39,7 +37,15 @@ Status as of 2026-11-08. `[x]` done, `[~]` in progress, `[ ]` to do. Details for
   - Sign-in debugger (`/debug`), with Entra sign-in logs
   - Flow designer (`/flows`)
 - [x] 2026-11-08 Tests
-  - Unit: 74, including the Entra setup against a fake Graph
+  - Unit: 74, including the Entra setup against a fake Graph (108 since 2026-11-09)
   - krb-client: 4
   - e2e: 20, including Entra admin offline and JML on Keycloak
 - [x] 2026-11-08 Labs: *Set up Entra ID from the GUI*, *Role model and joiner / mover / leaver* (25 labs)
+- [x] 2026-11-09 Docs: reading list ([reading.md](reading.md)); labs: *Harden access with Conditional Access* (defensive, own-tenant); README value / safety / setup-flow / protocol sections (26 labs)
+- [x] 2026-11-08 Committed and pushed (`145ef8d`); Keycloak admin calls retry once on a dropped socket and name the cause
+- [x] 2026-11-09 **JML unit tests** without Docker: fake Keycloak admin API and fake KDC agent (`test/fake-keycloak.ts`), Entra JML against the fake Graph with and without P1. Unit tests 74 → 108
+  - Fixed: the lifecycle page always showed the Kerberos check as failed ("missing"): the KDC agent answers `{ principals: [...] }`, the check expected an array
+  - Fixed: the Entra joiner now refuses up front when `tb-jml@<domain>` exists without the TrustBench marker (it used to fail later on a duplicate UPN)
+  - A KDC agent outage during a step is a 503 that names the cause, not "fetch failed"
+  - e2e now asserts the sign-in, roles, SCIM and Kerberos checks after every JML step, against the real Keycloak and KDC
+- [x] 2026-11-09 `scripts/reset.ps1 -Everything` (`-KeepInRecycleBin`, `-Rebuild`, `-TestUsers`, `-SignOutAdmin`): asks for the tenant ID, then follows the job

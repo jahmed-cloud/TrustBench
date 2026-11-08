@@ -11,10 +11,10 @@ import { getSetting, setSetting } from '../settings.ts';
 import { trace } from '../trace.ts';
 import { kdc } from '../kerberos/routes.ts';
 import { adminStatus } from '../entra-admin/auth.ts';
-import { GRAPH, graph, graphList, isLabTestUser } from '../entra-admin/graph.ts';
+import { GRAPH, GuardError, graph, graphList, isLabTestUser } from '../entra-admin/graph.ts';
 import { labObjects } from '../entra-admin/setup.ts';
 import { testUserBody, testUserUpn } from '../entra-admin/blueprint.ts';
-import { KeycloakError, effectiveRealmRoles, ensureGroup, findUser, kc, setGroupRoles, userGroups, userSessions } from './keycloak.ts';
+import { KeycloakError, effectiveRealmRoles, ensureGroup, findUser, kc, networkCause, setGroupRoles, userGroups, userSessions } from './keycloak.ts';
 import { assignWithRetry, assertLabGroup, ensureAppRoles, ensureLabGroup, entraRolesOf, groupNickname, isLabGroup } from './entra.ts';
 import { getRoleModel, ruleFor, type BirthrightRule, type RoleModel } from './rolemodel.ts';
 
@@ -83,16 +83,25 @@ type Log = (summary: string) => void;
 
 // ---------------------------------------------------------------- shared: Kerberos, SCIM, RBAC map, lab sessions
 
+/** A KDC agent call that turns "fetch failed" into a 503 naming the cause. */
+async function kdcCall(path: string, init?: { method?: string; body?: unknown }) {
+  try {
+    return await kdc(path, init);
+  } catch (e) {
+    throw Object.assign(new Error(`The KDC agent is not reachable (${networkCause(e)}). Is the Kerberos stack running? docker compose ps`), { status: 503 });
+  }
+}
+
 async function kerberosUpsert(principal: string, password: string, roles: string[], log: Log) {
-  await kdc('/principals', { method: 'DELETE', body: { name: principal } }).catch(() => undefined);
-  const r = await kdc('/principals', { method: 'POST', body: { name: principal, password } });
+  await kdcCall('/principals', { method: 'DELETE', body: { name: principal } }).catch(() => undefined);
+  const r = await kdcCall('/principals', { method: 'POST', body: { name: principal, password } });
   if (r.status !== 200) throw new Error(`KDC: ${r.json.error ?? r.status}`);
   setKerberosRoles(principal, roles);
   log(`Kerberos principal ${principal}@${cfg().krb.realm} created; the service maps it to ${roles.join(', ') || 'no roles'}`);
 }
 
 async function kerberosLock(principal: string, locked: boolean, log: Log) {
-  const r = await kdc('/principals/lock', { method: 'POST', body: { name: principal, locked } });
+  const r = await kdcCall('/principals/lock', { method: 'POST', body: { name: principal, locked } });
   if (r.status !== 200) throw new Error(`KDC: ${r.json.error ?? r.status}`);
   log(locked ? `Kerberos principal ${principal} locked (-allow_tix): the KDC refuses new tickets` : `Kerberos principal ${principal} unlocked (+allow_tix)`);
 }
@@ -325,7 +334,8 @@ const entraSteps: Record<StepId, (s: JmlState, m: RoleModel, dept: string | unde
     const domain = await defaultDomain();
     s.username = testUserUpn('jml', domain);
     const stale = await graph('GET', `/users/${encodeURIComponent(s.username)}?$select=id,userPrincipalName,companyName`, undefined, { quiet: true }).catch(() => null);
-    if (stale && isLabTestUser(stale)) {
+    if (stale && !isLabTestUser(stale)) throw new GuardError(`${s.username} already exists in the tenant and TrustBench did not create it. Rename or delete it in the Entra portal yourself.`);
+    if (stale) {
       await graph('DELETE', `/users/${stale.id}`);
       await graph('DELETE', `/directory/deletedItems/${stale.id}`, undefined, { waitForReplication: true }).catch(() => undefined);
     }
@@ -494,8 +504,11 @@ export async function inspect(target: Target) {
 
   // Kerberos
   try {
-    const list = (await kdc('/principals')).json as Array<{ name: string; attributes: string }>;
-    const p = Array.isArray(list) ? list.find((x) => x.name.startsWith(`${s.kerberos}@`)) : undefined;
+    const r = await kdc('/principals');
+    if (r.status !== 200) throw new Error(`KDC: ${r.json.error ?? r.status}`);
+    // The agent answers { principals: [...] }.
+    const list = (r.json.principals ?? []) as Array<{ name: string; attributes: string }>;
+    const p = list.find((x) => x.name.startsWith(`${s.kerberos}@`));
     const locked = !!p && /DISALLOW_ALL_TIX/.test(p.attributes);
     const mapped = getPolicy().kerberosRoleMap[`${s.kerberos}@${cfg().krb.realm}`] ?? [];
     add('kerberos', 'Kerberos principal', !!p && locked === !active && sameSet(mapped, want) ? 'pass' : 'fail', p ? `${p.name}: ${locked ? 'locked (no tickets)' : 'can get tickets'}; mapped roles ${mapped.join(', ') || '(none)'}` : 'missing');

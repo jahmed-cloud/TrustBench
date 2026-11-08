@@ -33,6 +33,8 @@ TrustBench is a **training lab for one person on one machine**. These rules keep
   - users whose UPN starts with `tb-` **and** whose `companyName` is `TrustBench lab`
   - groups whose mailNickname starts with `tb-` **and** whose description starts with `TrustBench lab`
 
+  The JML joiner refuses to touch a `tb-jml@<domain>` user that lacks the marker; it stops before any write.
+
   Objects created from the SAML template are tagged before any other call, so a failed setup never leaves something the guard cannot clean up. The unit tests check the guard against seeded objects that TrustBench did not create.
 - **Never:** the owner's setup app, other apps, other users, directory roles, Conditional Access, tenant settings.
 - Reset lists everything before deleting. Permanent deletion (skipping the 30-day recycle bin) is an explicit option. It also purges TrustBench-tagged apps an earlier reset left in the recycle bin, and nothing else.

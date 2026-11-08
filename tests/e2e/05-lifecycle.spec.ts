@@ -25,7 +25,15 @@ test.beforeAll(async ({ request }) => {
 async function step(page: Page, id: string, department?: string) {
   const r = await page.request.post(`/api/lifecycle/jml/keycloak/${id}`, { data: department ? { department } : {} });
   expect(r.ok(), await r.text()).toBeTruthy();
-  return r.json();
+  const out = await r.json();
+  // What the lifecycle page shows: every protocol agrees with the step just run (real Keycloak, KDC and SCIM store).
+  if (out.state.stage !== 'none') {
+    for (const id of ['signin', 'roles', 'scim', 'kerberos']) {
+      const c = out.checks.find((x: any) => x.id === id);
+      expect(c?.status, `${id}: ${c?.detail}`).toBe('pass');
+    }
+  }
+  return out;
 }
 
 async function signInAsJordan(page: Page) {

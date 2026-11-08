@@ -13,7 +13,7 @@ A Docker-based workbench for SSO engineers. Use it to **configure** single sign-
 | **Entra ID admin (GUI)** | Sign in as a tenant admin, create and configure the OIDC, API, SAML (and SCIM) apps with one button, change assignments, claims, secrets and certificates, run break-it drills in the real tenant, and delete it all again |
 | **Identity lifecycle** | A role model designer (roles, department → group → roles) applied to Keycloak, Entra and the RBAC policy, and joiner / mover / leaver / rehire checked across OIDC, SAML, SCIM and Kerberos |
 
-It also includes **25 guided labs** with automatic progress checks, break-it drills, a live **protocol trace** (exported with secrets redacted), a **sign-in debugger** (paste an error page, callback URL, token, SAML message or trace event), a **flow designer** (which protocol and grant for which app), offline **decoder tools** (JWT, SAML, AADSTS/Kerberos error lookup), and **one-click reset**.
+It also includes **26 guided labs** with automatic progress checks, break-it drills, a live **protocol trace** (exported with secrets redacted), a **sign-in debugger** (paste an error page, callback URL, token, SAML message or trace event), a **flow designer** (which protocol and grant for which app), offline **decoder tools** (JWT, SAML, AADSTS/Kerberos error lookup), and **one-click reset**.
 
 > ⚠️ Training lab. It binds to `127.0.0.1` only. Use test tenants and test accounts, never production apps.
 
@@ -99,10 +99,78 @@ From the command line:
 ```powershell
 .\scripts\reset.ps1            # lab state
 .\scripts\reset.ps1 -Factory   # factory
+.\scripts\reset.ps1 -Everything                     # Entra too (admin signed in; asks for the tenant ID)
+.\scripts\reset.ps1 -Everything -Rebuild -TestUsers # ...then set everything up again
 .\scripts\reset.ps1 -Hard      # docker compose down -v + rebuild (asks first)
 ```
 
 ---
+
+## Why TrustBench adds value
+
+Most people learn SSO by reading a protocol spec, or by clicking through a portal once and hoping it sticks.
+TrustBench closes the gap between the two:
+
+- **You configure a real IdP, not a mock.** The same app registrations, claims, certificates and consent you
+  would set up in production - against Entra ID, or an offline Keycloak when you have no tenant.
+- **You see the wire.** Every redirect, token, assertion, ticket and SCIM call is in the trace, decoded, with
+  the AADSTS/Kerberos error explained. The token inspector tells you what each claim is *for*.
+- **You break things on purpose.** Each drill introduces one real misconfiguration (wrong reply URL, expired
+  secret, missing assignment, wrong audience) so you learn the error *and* the fix - then reset in one click.
+- **One policy, every protocol.** The RBAC model shows the same roles arriving as an OIDC `roles` claim, a SAML
+  attribute, a SCIM resource and a Kerberos principal map, so authorization stops being per-protocol folklore.
+- **Lifecycle, end to end.** Joiner / mover / leaver / rehire run across the IdP, Kerberos, SCIM and live
+  sessions, so you can see exactly what a departing user can still do, and for how long.
+
+## What makes it safe to test with
+
+The point is to experiment without risking your machine or tenant:
+
+- **Local only.** Every port binds to `127.0.0.1`. The console has no login; only test sign-ins go through an IdP.
+- **Guardrailed tenant writes.** TrustBench only changes or deletes objects it created - apps tagged `trustbench`,
+  users with the `tb-` prefix **and** the "TrustBench lab" marker, and `tb-` lab groups. It refuses everything
+  else, including a lab-named object it didn't create. Your setup app and the rest of the tenant are never touched.
+- **Secrets stay put.** Admin tokens live in server memory only, never on disk or in the browser. Trace exports
+  are redacted.
+- **One-click undo.** Lab, factory, and "everything, including Entra" resets return you to a clean state, and
+  permanent teardown even clears the recycle bin so identifiers can be reused.
+- **Test tenants only.** Use a free developer tenant and test accounts. The security labs (e.g. Conditional
+  Access) are explicit about report-only mode and break-glass accounts so you never lock yourself out.
+
+> Testing is scoped to **your own** test tenant and the apps TrustBench creates. It is a workbench for building
+> *more secure access*, not a tool for probing tenants you don't administer.
+
+## Set up at a glance
+
+```
+No tenant?  ── docker compose --profile test up -d ──►  Keycloak realm + test users  ──►  start the labs
+Have a tenant?
+  ├─ Fastest:  /entra → connect admin → "Set up everything"  ──►  apps, consent, (test users, SCIM) created
+  └─ By hand:  Connections page shows every value to paste into Entra (best for learning)
+Then:  test sign-in (OIDC / SAML) → read the trace → run a drill → Fix → reset
+```
+
+See **Quick start** above for the exact commands; the lab *Getting started → Set up Entra ID from the GUI*
+walks the one-button path, and *OIDC/SAML → Register…* walk the manual path.
+
+## Learn the protocols
+
+New to how these differ? Start with the [protocol cheat sheet](labs/concepts/protocol-cheatsheet.md) - when to
+use OIDC vs OAuth 2.0 vs SAML vs Kerberos vs SCIM, what each token proves, and which legacy flows to avoid - then
+[Harden access with Conditional Access](labs/concepts/conditional-access.md).
+
+| Protocol | Answers | Carries identity as | Reach for it when |
+|---|---|---|---|
+| **OIDC** | Who is the user? | ID token (JWT) | Signing users in to web / SPA / mobile apps |
+| **OAuth 2.0** | May this client call that API? | Access token (JWT) | API access, delegated or app-only |
+| **SAML 2.0** | Who is the user? | Signed XML assertion | Enterprise SaaS and older apps |
+| **Kerberos** | Who is the user? | Service ticket | Windows / intranet apps, file shares |
+| **SCIM 2.0** | Does the account exist, correctly? | User/Group resource | Provisioning and deprovisioning |
+
+## Further reading
+
+Primary sources for every protocol and Entra feature here - specs, Microsoft docs, and the security guidance
+behind the guardrails and drills - are collected in [docs/reading.md](docs/reading.md).
 
 ## Architecture
 

@@ -23,7 +23,7 @@ A Docker-based workbench where SSO engineers learn to **configure** single sign-
 | SAML 2.0 (SP- and IdP-initiated, assertion checks, encryption, SLO) | Done |
 | Kerberos / SPNEGO (offline MIT KDC realm with drills) | Done |
 | SCIM 2.0 (provisioning target, Entra quirks, replay, tunnel) | Done |
-| RBAC across all protocols, protocol trace, decoder tools, one-click reset, 25 labs | Done |
+| RBAC across all protocols, protocol trace, decoder tools, one-click reset, 26 labs | Done |
 | **Entra admin from the GUI** (admin sign-in, one-button setup, changes, drills, reset everything) | Built and tested offline; see [plans/entra-admin.md](plans/entra-admin.md). Not yet run against a tenant |
 | **Role model designer, joiner/mover/leaver, sign-in debugger, flow designer** | Built; JML tested end to end on Keycloak; Entra path not yet run against a tenant |
 | Okta provider | Later |
@@ -34,11 +34,11 @@ A Docker-based workbench where SSO engineers learn to **configure** single sign-
 - Everything binds to `127.0.0.1`. The UI is at **https://localhost:8443** (Caddy local CA). Keycloak is at http://localhost:8180.
 - Compose project `trustbench`. Profiles: `test` (Keycloak), `tunnel` (cloudflared, SCIM only), `tools` (`entra-cli`, the Azure CLI agent).
 
-## Current state (2026-11-08)
+## Current state (2026-11-09)
 
 - Stack builds and runs. Tests:
-  - unit 74/74, including the Entra setup against a fake Microsoft Graph
-  - e2e 20/20, offline against Keycloak and the KDC, including JML
+  - unit 108/108, including the Entra setup against a fake Microsoft Graph and JML on Keycloak and Entra against fakes
+  - e2e 20/20, offline against Keycloak and the KDC, including JML with its per-protocol checks
   - Kerberos agent 4/4
   - Azure CLI agent smoke-tested in its container
 - Not yet tried against a real Entra tenant: admin sign-in, "Set up everything", drills, the Entra JML path, reset everything, OIDC/SAML sign-in and the SCIM tunnel. The owner will do that with their tenant (checklist in [testing.md](testing.md)).

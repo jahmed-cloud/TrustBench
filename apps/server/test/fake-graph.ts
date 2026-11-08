@@ -16,7 +16,11 @@ export const FAKE = {
 
 const ZERO = '00000000-0000-0000-0000-000000000000';
 
-export function createFakeGraph(opts: { metadataCertBase64?: () => string } = {}) {
+/**
+ * `p1: false` emulates a tenant without Entra ID P1: assigning a group to an app role is refused.
+ * (The wording of Entra's real error is not reproduced; TrustBench does not depend on it.)
+ */
+export function createFakeGraph(opts: { metadataCertBase64?: () => string; p1?: boolean } = {}) {
   const apps = new Map<string, Obj>();
   const sps = new Map<string, Obj>();
   const users = new Map<string, Obj>();
@@ -113,7 +117,7 @@ export function createFakeGraph(opts: { metadataCertBase64?: () => string } = {}
     const body = init.body ? JSON.parse(String(init.body)) : undefined;
     calls.push({ method, path, query: url.search, body });
     const seg = path.split('/').filter(Boolean);
-    const route = `${method} /${seg.map((s, i) => (i % 2 === 1 && !['addPassword', 'removePassword', 'instantiate', 'addTokenSigningCertificate', 'appRoleAssignedTo', 'appRoleAssignments', 'memberOf', 'members', 'deletedItems'].includes(s) ? ':id' : s)).join('/')}`;
+    const route = `${method} /${seg.map((s, i) => (i % 2 === 1 && !['addPassword', 'removePassword', 'instantiate', 'addTokenSigningCertificate', 'appRoleAssignedTo', 'appRoleAssignments', 'memberOf', 'members', 'deletedItems', 'revokeSignInSessions'].includes(s) ? ':id' : s)).join('/')}`;
 
     // ---- me / organization
     if (method === 'GET' && path === '/me') return ok(FAKE.me);
@@ -208,6 +212,7 @@ export function createFakeGraph(opts: { metadataCertBase64?: () => string } = {}
         if (method === 'POST') {
           const who = principal(body.principalId);
           if (!who) return notFound(body.principalId);
+          if (who.type === 'Group' && opts.p1 === false) return err(400, 'Request_BadRequest', 'Group-based assignment to applications needs Microsoft Entra ID P1 or P2.');
           if (body.resourceId !== sp.id) return err(400, 'Request_BadRequest', 'resourceId must match the service principal in the URL');
           if (body.appRoleId !== ZERO && !spView(sp).appRoles?.some((r: Obj) => r.id === body.appRoleId)) return err(400, 'Request_BadRequest', `Permission ${body.appRoleId} does not exist on the resource`);
           if ([...assignments.values()].some((a) => a.resourceId === sp.id && a.principalId === body.principalId && a.appRoleId === body.appRoleId)) return err(400, 'Request_BadRequest', 'Permission being assigned already exists on the object');
@@ -273,6 +278,16 @@ export function createFakeGraph(opts: { metadataCertBase64?: () => string } = {}
         }
       }
       if (method === 'GET' && seg[2] === 'appRoleAssignments') return list([...assignments.values()].filter((a) => a.principalId === u.id));
+      if (method === 'DELETE' && seg[2] === 'appRoleAssignments' && seg[3]) {
+        const a = assignments.get(seg[3]);
+        if (!a || a.principalId !== u.id) return notFound(seg[3]);
+        assignments.delete(seg[3]);
+        return noContent();
+      }
+      if (method === 'POST' && seg[2] === 'revokeSignInSessions') {
+        u.signInSessionsValidFromDateTime = new Date().toISOString();
+        return ok({ value: true });
+      }
       if (method === 'GET' && seg[2] === 'memberOf') return list([...groups.values()].filter((g) => (g.members ?? []).includes(u.id)).map(({ members: _m, ...g }) => g));
     }
 
@@ -299,6 +314,7 @@ export function createFakeGraph(opts: { metadataCertBase64?: () => string } = {}
         for (const [aid, a] of assignments) if (a.principalId === g.id) assignments.delete(aid);
         return noContent();
       }
+      if (method === 'GET' && seg[2] === 'appRoleAssignments') return list([...assignments.values()].filter((a) => a.principalId === g.id));
       if (seg[2] === 'members' && seg[3] === '$ref' && method === 'POST') {
         const id = String(body['@odata.id']).split('/').pop()!;
         if ((g.members ?? []).includes(id)) return err(400, 'Request_BadRequest', 'One or more added object references already exist for the following modified properties: members.');
@@ -338,6 +354,8 @@ export function createFakeGraph(opts: { metadataCertBase64?: () => string } = {}
     throttleNext(n: number) {
       throttle = n;
     },
+    groupByNick: (nick: string) => [...groups.values()].find((g) => g.mailNickname === nick),
+    memberIds: (groupId: string) => [...(groups.get(groupId)?.members ?? [])] as string[],
     labApps: () => [...apps.values()].filter((a) => a.tags?.includes('trustbench')),
     appNamed: (name: string) => [...apps.values()].find((a) => a.displayName === name),
     spOf: (appId: string) => spByAppId(appId),

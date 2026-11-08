@@ -11,6 +11,7 @@ Working documents for building and running TrustBench. The user-facing guide is 
 | [decisions.md](decisions.md) | Decision log (ADR style): what was chosen and why | A significant choice is made |
 | [security.md](security.md) | Guardrails, secrets handling, what may touch the tenant | Anything touches credentials or the tenant |
 | [testing.md](testing.md) | How to test: unit, e2e, manual tenant checklist | Tests or test procedures change |
+| [reading.md](reading.md) | Curated primary-source reading list (specs, Entra docs, security guidance) | A protocol/feature's canonical reference changes |
 | [plans/](plans) | Approved implementation plans | A plan is approved |
 
 Conventions for these files:

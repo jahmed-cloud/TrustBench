@@ -19,7 +19,7 @@ const h = (fn: Handler) => async (req: Request, res: Response, next: NextFunctio
   } catch (e: any) {
     if (res.headersSent) return next(e);
     const status = e instanceof GuardError ? 403 : e instanceof GraphError ? (e.status >= 500 ? 502 : e.status) : e instanceof KeycloakError ? (e.status >= 500 ? 503 : e.status) : (e.status ?? 500);
-    if (status >= 500 && !(e instanceof GraphError) && !(e instanceof KeycloakError)) console.error(e);
+    if (status >= 500 && e.status === undefined) console.error(e); // unexpected; known failures carry a status
     res.status(status).json({ error: e instanceof GraphError || e instanceof GuardError ? explainGraphError(e) : e.message });
   }
 };

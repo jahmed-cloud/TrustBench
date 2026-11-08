@@ -20,6 +20,8 @@ Things to remember between work sessions. Each entry says what is true and why i
 - **The non-gallery SAML template** creates *untagged* objects. Tag them before any other call (the guard would refuse to clean up an orphan).
 - **Azure CLI tokens** never carry `Synchronization.ReadWrite.All`, so SCIM setup needs the setup app. `az login` prints the device code on **stderr**.
 - **`revokeSignInSessions`** kills refresh tokens and session cookies, not access tokens already issued (they live 60 to 90 min). That is the leaver gap the JML lab shows.
+- **Entra access tokens are v1.0 or v2.0 only - there is no "v3".** TrustBench registers its API as `requestedAccessTokenVersion: 2`; the OIDC drill flips v1/v2 to show the `iss`/`ver` change. Don't confuse this with the artifact runtime contract.
+- **Security-testing scope is defensive and own-tenant.** CA and "what can be bypassed" content is framed as misconfiguration → test (report-only / What If / sign-in logs) → fix, against the user's own test tenant and TrustBench's own apps. TrustBench must NOT create or modify Conditional Access policies (tenant-wide, outside the tagged-object guard); a future CA feature stays read-only (`Policy.Read.All`, posture check).
 - **Keycloak admin API:** `POST /users` returns the new ID only in the `Location` header. Disabled users get "Account is disabled" on the login page. `POST /users/{id}/logout` ends all of a user's SSO sessions.
 - **Intermittent "Keycloak is not reachable" right after a lab reset** (seen once in e2e, not reproduced; likely a pooled keep-alive socket Keycloak had already closed). `send()` in `jml/keycloak.ts` retries once on a dropped socket (ECONNRESET, `UND_ERR_SOCKET`) and names the cause in the error otherwise.
 
@@ -37,6 +39,8 @@ Things to remember between work sessions. Each entry says what is true and why i
 - **Unit tests set `BOOTSTRAP_DIR`** to a temp folder (`test/helpers.ts`); otherwise the Entra setup tests would write `entra.json` into the repo.
 - **Host has no Python.** Scripted edits go in `.cjs` files in the scratchpad (written with the Write tool), not inline `node -e` or bash heredocs with JSX or template literals: the quoting breaks.
 - **KDC passwords** must match `[A-Za-z0-9!#%^*()_+=\-.,:~]{8,64}` (no `?` or `@`); the JML password generator uses only letters, digits and `-+=#`.
+- **KDC agent `GET /principals` answers `{ principals: [{ name, kvno, attributes, builtin }] }`**, not a bare array. A locked principal shows `DISALLOW_ALL_TIX` in `attributes`.
+- **Fakes for tests:** `test/fake-graph.ts` (Graph; `p1: false` refuses group → app role assignment), `test/fake-keycloak.ts` (Keycloak admin API and KDC agent; `dropNext()`, `setDown()`). Stub the global `fetch` so unknown hosts fail at once: a DNS miss on `keycloak` costs about 3 s on Windows.
 - The KDC agent and the entra-cli agent are baked into their images: rebuild them (`docker compose build kdc`, `docker compose --profile tools build entra-cli`) after changing `infra/kerberos/kdc/agent.ts` or `apps/entra-cli/agent.py`.
 
 ## Useful commands
