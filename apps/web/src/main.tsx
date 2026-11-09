@@ -19,6 +19,7 @@ import { EntraAdmin } from './pages/Entra.tsx';
 import { Lifecycle } from './pages/Lifecycle.tsx';
 import { SignInDebugger } from './pages/Debugger.tsx';
 import { FlowDesigner } from './pages/FlowDesigner.tsx';
+import { About } from './pages/About.tsx';
 
 function NotFound() {
   return (
@@ -56,6 +57,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/flows" element={<FlowDesigner />} />
             <Route path="/labs" element={<LabList />} />
             <Route path="/labs/:id" element={<LabView />} />
+            <Route path="/about" element={<About />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Layout>
