@@ -21,6 +21,8 @@ const REF = {
   oidcCore: { label: 'OpenID Connect Core 1.0', href: 'https://openid.net/specs/openid-connect-core-1_0.html' },
   entraOidc: { label: 'Entra: OpenID Connect on the Microsoft identity platform', href: 'https://learn.microsoft.com/entra/identity-platform/v2-protocols-oidc' },
   pkce: { label: 'RFC 7636 - PKCE', href: 'https://www.rfc-editor.org/rfc/rfc7636' },
+  cae: { label: 'Entra: Continuous access evaluation', href: 'https://learn.microsoft.com/entra/identity/conditional-access/concept-continuous-access-evaluation' },
+  claimsChallenge: { label: 'Entra: Claims challenges and client capabilities', href: 'https://learn.microsoft.com/entra/identity-platform/claims-challenge' },
   oauth: { label: 'RFC 6749 - OAuth 2.0', href: 'https://www.rfc-editor.org/rfc/rfc6749' },
   device: { label: 'RFC 8628 - Device authorization grant', href: 'https://www.rfc-editor.org/rfc/rfc8628' },
   bcp: { label: 'RFC 9700 - OAuth 2.0 security best current practice', href: 'https://www.rfc-editor.org/rfc/rfc9700' },
@@ -178,9 +180,10 @@ export const NAV: NavSection[] = [
           tips: [
             '`prompt=none` is silent: it fails with `login_required` when there is no IdP session. That is how silent SSO is tested.',
             'An access token for Microsoft Graph is not meant for your app: its audience is Graph, so your app cannot validate it.',
+            'CAE (Entra): sign in with the `cp1` option, revoke the sessions of the test user, call Graph /me again and answer the claims challenge. The **CAE drill** card walks through it.',
           ],
           labs: ['entra-oidc-signin', 'entra-oidc-logout', 'entra-oidc-certificate', 'entra-groups-claims'],
-          refs: [REF.oidcCore, REF.entraOidc, REF.pkce],
+          refs: [REF.oidcCore, REF.entraOidc, REF.pkce, REF.cae, REF.claimsChallenge],
         },
       },
       {

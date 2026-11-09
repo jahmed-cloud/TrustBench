@@ -55,6 +55,7 @@ export const SETUP_PERMISSIONS = [
   { value: 'Synchronization.ReadWrite.All', why: 'Configure and run SCIM provisioning to TrustBench' },
   { value: 'AuditLog.Read.All', why: 'Read sign-in logs in the sign-in debugger (needs Entra ID P1)' },
   { value: 'Directory.Read.All', why: 'Read your directory roles, domains and groups for the preflight checks' },
+  { value: 'Policy.Read.ConditionalAccess', why: 'Read-only: see which Conditional Access policy applied to a lab sign-in (sign-in debugger). TrustBench never creates or changes CA policies' },
 ] as const;
 
 // ---------------------------------------------------------------- setup app config
@@ -252,8 +253,14 @@ export function adminUserId() {
   return current?.userId ?? '';
 }
 
+/**
+ * True when the admin token has any of these delegated permissions. Directory.AccessAsUser.All (the Azure CLI's token)
+ * counts as all directory permissions, but not as Policy.*: Graph only accepts the policy permissions themselves
+ * for Conditional Access data (it silently leaves appliedConditionalAccessPolicies out of sign-in logs otherwise).
+ */
 export function hasScope(...anyOf: string[]) {
-  return !!current && current.scopes.some((s) => anyOf.includes(s) || s === 'Directory.AccessAsUser.All');
+  const wildcardOk = !anyOf.every((s) => s.startsWith('Policy.'));
+  return !!current && current.scopes.some((s) => anyOf.includes(s) || (wildcardOk && s === 'Directory.AccessAsUser.All'));
 }
 
 export async function signOutAdmin() {

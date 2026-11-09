@@ -226,6 +226,23 @@ describe('Entra one-button setup against a fake Graph', () => {
     expect((getConnection('entra')!.config as any).clientSecret).toBe(labObjects()!.web!.secret);
   });
 
+  it('Repair replaces the secrets TrustBench made instead of piling them up, and keeps hand-made ones', async () => {
+    const web = fake.appNamed(NAMES.web)!;
+    const api = fake.appNamed(NAMES.api)!;
+    web.passwordCredentials.push({ keyId: 'hand-made', displayName: 'CI pipeline', secretText: 'not-ours', endDateTime: new Date(Date.now() + 86400_000).toISOString() });
+    for (let i = 0; i < 2; i++) {
+      const repair = await setup({ adopt: true });
+      expect(repair.state, repair.error).toBe('done');
+    }
+    const names = (app: any) => app.passwordCredentials.map((p: any) => p.displayName).sort();
+    expect(names(web)).toEqual(['CI pipeline', 'trustbench web']);
+    expect(names(api)).toEqual(['trustbench on-behalf-of']);
+    const o = labObjects()!;
+    expect(web.passwordCredentials.find((p: any) => p.displayName === 'trustbench web').keyId).toBe(o.web!.secretKeyId);
+    expect((getConnection('entra')!.config as any).clientSecret).toBe(o.web!.secret);
+    expect((getConnection('entra')!.config as any).apiClientSecret).toBe(o.api!.secret);
+  });
+
   it('a reset that is not permanent leaves the apps in the recycle bin, where they block a rebuild', async () => {
     fake.groups.set('group-lab', { id: 'group-lab', displayName: 'TrustBench lab-editors', mailNickname: 'tb-lab-editors', description: 'TrustBench lab: birthright group for Marketing', members: [] });
     const soft = await teardown({ permanent: false });

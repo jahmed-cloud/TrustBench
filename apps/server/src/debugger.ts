@@ -39,6 +39,7 @@ const LINKS: Record<string, { label: string; to: string }> = {
 const OIDC_ERRORS: Array<{ re: RegExp; label: string; detail: string; fix: string; link?: { label: string; to: string } }> = [
   { re: /state mismatch|unexpected .?state|no .*sign-in in progress|session cookie did not come back/i, label: 'State or session cookie lost', detail: 'The callback arrived without the session that started the sign-in, so state/nonce/PKCE could not be checked.', fix: 'Sign in again from the same browser tab. The session cookie needs SameSite=None; Secure for form_post and must be on https://localhost:8443 (not 127.0.0.1). Private windows that block third-party cookies can also drop it.' },
   { re: /nonce mismatch|unexpected .?nonce/i, label: 'Nonce mismatch', detail: 'The ID token was issued for another sign-in (replayed or a second tab).', fix: 'Start a fresh sign-in; do not reuse callback URLs.' },
+  { re: /insufficient_claims|claims challenge|Continuous access evaluation resulted in challenge/i, label: 'Claims challenge (CAE or authentication context)', detail: 'The API refused a token that has not expired: Continuous Access Evaluation saw a critical event (user disabled, password reset, sessions revoked, high user risk) or a location change, or the API needs a step-up (acrs). The 401 carries WWW-Authenticate: Bearer … error="insufficient_claims", claims="<base64>".', fix: 'Drop the cached token, decode the base64 claims and sign in again with them in the claims parameter. Clients only get CAE challenges from Graph when they send the cp1 client capability.', link: { label: 'OpenID Connect → CAE drill', to: '/test/oidc' } },
   { re: /invalid_grant/i, label: 'invalid_grant at the token endpoint', detail: 'The code was already used or expired (10 min), the redirect_uri differs from the authorize request, or the PKCE code_verifier does not match.', fix: 'Do not refresh the callback page; check that the redirect URI is identical in both requests.' },
   { re: /invalid_client/i, label: 'invalid_client', detail: 'Client authentication failed: wrong or expired secret, or a certificate the app does not know.', fix: 'Rotate the secret or re-upload the certificate.', link: LINKS.AADSTS7000215 },
   { re: /unexpected .?iss|issuer mismatch|unexpected "iss"/i, label: 'Issuer mismatch', detail: 'The token issuer is not the one in the discovery document: wrong tenant, v1 vs v2 endpoint, or Keycloak hostname mismatch (localhost vs keycloak).', fix: 'Check the tenant ID on the connection. For Keycloak, the browser URL must be http://localhost:8180.' },
@@ -262,18 +263,25 @@ export function recentFailures(limit = 15) {
     .map((e) => ({ id: e.id, ts: e.ts, protocol: e.protocol, connection: e.connection, step: e.step, summary: e.summary }));
 }
 
-/** Entra sign-in log entries for the TrustBench apps (needs AuditLog.Read.All and Entra ID P1). */
-export async function entraSignIns(opts: { correlationId?: string; appId?: string; top?: number }) {
-  if (!adminStatus().signedIn) throw Object.assign(new Error('Connect an Entra admin to read sign-in logs.'), { status: 401 });
-  if (!hasScope('AuditLog.Read.All')) throw Object.assign(new Error('The admin token has no AuditLog.Read.All. Add it to the setup app and sign in again.'), { status: 403 });
-  const filter = opts.correlationId ? `correlationId eq '${opts.correlationId.replace(/[^0-9a-f-]/gi, '')}'` : opts.appId ? `appId eq '${opts.appId.replace(/[^0-9a-f-]/gi, '')}'` : '';
-  const r = await graph('GET', `/auditLogs/signIns?${filter ? `$filter=${encodeURIComponent(filter)}&` : ''}$top=${opts.top ?? 15}&$orderby=createdDateTime desc`, undefined, { quiet: true });
-  return (r?.value ?? []).map((s: any) => ({
+/** Graph beta: the only version with authentication details, protocol and report-only results. */
+const SIGNINS_BETA = 'https://graph.microsoft.com/beta/auditLogs/signIns';
+/** Read-only Conditional Access permissions; without one, Graph leaves appliedConditionalAccessPolicies out. */
+export const CA_READ_SCOPES = ['Policy.Read.ConditionalAccess', 'Policy.Read.All', 'Policy.ReadWrite.ConditionalAccess'];
+
+export type SignInPolicy = { displayName: string; result: string; grantControls: string[]; sessionControls: string[]; authenticationStrength?: string; conditionsNotSatisfied?: string };
+export type SignInAuthMethod = { method: string; detail?: string; succeeded?: boolean; result?: string };
+
+/** Shapes one beta signIn for the debugger (exported for tests). */
+export function mapSignIn(s: any) {
+  const policies: any[] | null = Array.isArray(s.appliedConditionalAccessPolicies) ? s.appliedConditionalAccessPolicies : null;
+  const details: any[] = s.authenticationDetails ?? [];
+  return {
     id: s.id,
     createdDateTime: s.createdDateTime,
     userPrincipalName: s.userPrincipalName,
     appDisplayName: s.appDisplayName,
     appId: s.appId,
+    resourceDisplayName: s.resourceDisplayName,
     correlationId: s.correlationId,
     ipAddress: s.ipAddress,
     clientAppUsed: s.clientAppUsed,
@@ -281,10 +289,46 @@ export async function entraSignIns(opts: { correlationId?: string; appId?: strin
     failureReason: s.status?.failureReason,
     additionalDetails: s.status?.additionalDetails,
     conditionalAccessStatus: s.conditionalAccessStatus,
-    appliedConditionalAccessPolicies: (s.appliedConditionalAccessPolicies ?? []).filter((p: any) => p.result !== 'notEnabled').map((p: any) => ({ displayName: p.displayName, result: p.result, grantControls: p.enforcedGrantControls })),
-    mfa: s.mfaDetail?.authMethod,
+    /** True when Graph left the per-policy list out (no Policy.Read.* permission or no CA reader role). */
+    caHidden: policies === null,
+    appliedConditionalAccessPolicies: (policies ?? [])
+      .filter((p: any) => p.result !== 'notEnabled')
+      .map((p: any): SignInPolicy => ({
+        displayName: p.displayName,
+        result: p.result,
+        grantControls: p.enforcedGrantControls ?? [],
+        sessionControls: p.enforcedSessionControls ?? [],
+        authenticationStrength: p.authenticationStrength?.displayName ?? undefined,
+        conditionsNotSatisfied: p.conditionsNotSatisfied && p.conditionsNotSatisfied !== 'none' ? p.conditionsNotSatisfied : undefined,
+      })),
+    authenticationRequirement: s.authenticationRequirement,
+    authenticationProtocol: s.authenticationProtocol,
+    originalTransferMethod: s.originalTransferMethod && s.originalTransferMethod !== 'none' ? s.originalTransferMethod : undefined,
+    /** MFA came from the existing session (the token already had the claim): Graph lists it as "Previously satisfied". */
+    previouslySatisfied: details.some((d: any) => d.authenticationMethod === 'Previously satisfied'),
+    authMethods: details
+      .filter((d: any) => d.authenticationMethod && d.authenticationMethod !== 'Previously satisfied')
+      .map((d: any): SignInAuthMethod => ({ method: d.authenticationMethod, detail: d.authenticationMethodDetail || undefined, succeeded: d.succeeded, result: d.authenticationStepResultDetail || undefined })),
+    authenticationContexts: (s.authenticationContextClassReferences ?? []).map((c: any): string => `${c.id} (${c.detail})`),
+    sessionLifetime: (s.sessionLifetimePolicies ?? []).map((p: any): string => p.expirationRequirement).filter(Boolean),
     explanation: s.status?.errorCode ? lookupAadsts(`AADSTS${s.status.errorCode}`) : undefined,
-  }));
+  };
+}
+
+/** Entra sign-in log entries for the TrustBench apps (needs AuditLog.Read.All and Entra ID P1; per-policy CA results also need a read-only Policy permission). */
+export async function entraSignIns(opts: { correlationId?: string; appId?: string; top?: number }) {
+  if (!adminStatus().signedIn) throw Object.assign(new Error('Connect an Entra admin to read sign-in logs.'), { status: 401 });
+  if (!hasScope('AuditLog.Read.All')) throw Object.assign(new Error('The admin token has no AuditLog.Read.All. Add it to the setup app and sign in again.'), { status: 403 });
+  const filter = opts.correlationId ? `correlationId eq '${opts.correlationId.replace(/[^0-9a-f-]/gi, '')}'` : opts.appId ? `appId eq '${opts.appId.replace(/[^0-9a-f-]/gi, '')}'` : '';
+  const url = `${SIGNINS_BETA}?${filter ? `$filter=${encodeURIComponent(filter)}&` : ''}$top=${opts.top ?? 15}&$orderby=createdDateTime desc`;
+  // Without this header Graph returns report-only results as "unknownFutureValue".
+  const r = await graph('GET', url, undefined, { quiet: true, absolute: true, headers: { Prefer: 'include-unknown-enum-members' } });
+  const canReadCa = hasScope(...CA_READ_SCOPES);
+  // Seen on a real tenant: without the permission Graph may send an empty list instead of leaving it out,
+  // which looks like "no policy applied". Without the permission an empty list proves nothing.
+  const rows: any[] = r?.value ?? [];
+  const signIns = rows.map(mapSignIn).map((m) => ({ ...m, caHidden: m.caHidden || (!canReadCa && m.appliedConditionalAccessPolicies.length === 0) }));
+  return { canReadCa, signIns };
 }
 
 // ---------------------------------------------------------------- routes

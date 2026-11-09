@@ -30,7 +30,7 @@ export function OidcTest() {
           <NotConfigured conn={conn} />
           <div className="grid gap-4 xl:grid-cols-3">
             <div className="space-y-4 xl:col-span-2">
-              <SignInCard slug={conn.slug} defaultScopes={String(conn.config.scopes ?? '')} hasApi={!!conn.config.apiScope} apiScopeAuto={conn.capabilities ? !conn.capabilities.refreshUpscope : false} disabled={!conn.status.configured} signedIn={!!identity} />
+              <SignInCard slug={conn.slug} defaultScopes={String(conn.config.scopes ?? '')} hasApi={!!conn.config.apiScope} apiScopeAuto={conn.capabilities ? !conn.capabilities.refreshUpscope : false} disabled={!conn.status.configured} signedIn={!!identity} graph={!!conn.capabilities?.graph} />
               {identity ? (
                 <SessionCard identity={identity} slug={conn.slug} graph={!!conn.capabilities?.graph} onChange={() => void session.reload()} />
               ) : (
@@ -42,6 +42,7 @@ export function OidcTest() {
             </div>
             <div className="space-y-4">
               <DrillsCard slug={conn.slug} protocol="oidc" />
+              {conn.capabilities?.graph && <CaeDrillCard slug={conn.slug} identity={identity} />}
               <Card title="Check access with your roles">
                 <p className="muted mb-2">Server-rendered pages that enforce the lab's RBAC policy:</p>
                 <div className="flex flex-wrap gap-2">
@@ -64,8 +65,8 @@ export function OidcTest() {
   );
 }
 
-function SignInCard({ slug, defaultScopes, hasApi, apiScopeAuto, disabled, signedIn }: { slug: string; defaultScopes: string; hasApi: boolean; apiScopeAuto: boolean; disabled: boolean; signedIn: boolean }) {
-  const [o, setO] = useState({ prompt: '', login_hint: '', domain_hint: '', max_age: '', response_mode: '', scope: '', include_api_scope: false, acr_values: '', claims: '', ui_locales: '' });
+function SignInCard({ slug, defaultScopes, hasApi, apiScopeAuto, disabled, signedIn, graph }: { slug: string; defaultScopes: string; hasApi: boolean; apiScopeAuto: boolean; disabled: boolean; signedIn: boolean; graph: boolean }) {
+  const [o, setO] = useState({ prompt: '', login_hint: '', domain_hint: '', max_age: '', response_mode: '', scope: '', include_api_scope: false, cp1: false, acr_values: '', claims: '', ui_locales: '' });
   const [advanced, setAdvanced] = useState(false);
   const set = (k: keyof typeof o, v: string | boolean) => setO({ ...o, [k]: v });
   const url = (extra: Partial<typeof o> = {}) => `/oidc/${slug}/login${qs({ ...o, ...extra })}`;
@@ -139,6 +140,24 @@ function SignInCard({ slug, defaultScopes, hasApi, apiScopeAuto, disabled, signe
           {hasApi && !apiScopeAuto && (
             <div className="md:col-span-3">
               <Toggle checked={o.include_api_scope} onChange={(v) => set('include_api_scope', v)} label="Also request the Lab API scope" help="With Entra this combines Graph + your API in one request: expect AADSTS28000 (one resource per token). Good drill." />
+            </div>
+          )}
+          {graph && (
+            <div className="md:col-span-3">
+              <Toggle
+                checked={o.cp1}
+                onChange={(v) => set('cp1', v)}
+                label={
+                  <>
+                    Declare the <code>cp1</code> client capability (CAE)
+                  </>
+                }
+                help={
+                  <>
+                    Adds <code>{'{"access_token":{"xms_cc":{"values":["cp1"]}}}'}</code> to <code>claims</code>, merged with anything typed above. Graph then issues a long-lived CAE token, and answers a revoked session with a claims challenge instead of waiting for the token to expire.
+                  </>
+                }
+              />
             </div>
           )}
           <div className="md:col-span-3">
@@ -222,6 +241,7 @@ function SessionCard({ identity, slug, graph, onChange }: { identity: Identity; 
               ['Roles', <RoleChips roles={identity.roles} empty="none - assign an app role in Entra (Enterprise app → Users and groups)" />],
               ['Groups', identity.groups.length ? <span className="mono">{identity.groups.join(', ')}</span> : <span className="text-xs text-slate-400">none in token</span>],
               ['Scopes granted', <span className="mono">{o.scope ?? '-'}</span>],
+              ['Access token lifetime', <AccessTokenLifetime claims={o.accessTokenClaims} />],
               ['Refresh token', o.refreshToken ? <Badge tone="green">yes</Badge> : <Badge tone="slate">no (add offline_access)</Badge>],
               ['Signed in', new Date(identity.signedInAt).toLocaleString()],
               ['Last refresh', o.refreshedAt ? new Date(o.refreshedAt).toLocaleString() : '-'],
@@ -261,6 +281,7 @@ function SessionCard({ identity, slug, graph, onChange }: { identity: Identity; 
           {callResult ? (
             <>
               <div className="mb-1 text-sm font-semibold">{callResult.title}</div>
+              <ChallengePanel slug={slug} body={callResult.body} />
               <Json value={callResult.body} />
             </>
           ) : (
@@ -268,6 +289,94 @@ function SessionCard({ identity, slug, graph, onChange }: { identity: Identity; 
           )}
         </div>
       )}
+    </Card>
+  );
+}
+
+type ClaimsChallenge = { error?: string; errorDescription?: string; authorizationUri?: string; claims?: string; claimsBase64?: string };
+
+/** True when the access token says the client declared cp1 (xms_cc). */
+function hasCp1(claims?: Record<string, unknown> | null) {
+  const cc = claims?.xms_cc;
+  return (Array.isArray(cc) ? cc : cc ? [cc] : []).some((v) => String(v).toLowerCase() === 'cp1');
+}
+
+/** exp - iat of the access token, and whether it is a CAE token. */
+function AccessTokenLifetime({ claims }: { claims?: Record<string, unknown> | null }) {
+  if (!claims) return <span className="text-xs text-slate-400">opaque token</span>;
+  const exp = Number(claims.exp);
+  const iat = Number(claims.iat ?? claims.nbf);
+  if (!exp || !iat) return <span className="text-xs text-slate-400">no exp or iat</span>;
+  const mins = Math.round((exp - iat) / 60);
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <span className="mono">{mins >= 120 ? `${(mins / 60).toFixed(1)} h` : `${mins} min`}</span>
+      {hasCp1(claims) ? <Badge tone="green">xms_cc: cp1</Badge> : <Badge tone="slate">no cp1</Badge>}
+      {mins >= 600 && <span className="text-xs text-slate-500">a long-lived CAE token: revocation ends it, not expiry</span>}
+    </span>
+  );
+}
+
+/** Shown on a Graph call result that came back as a 401 claims challenge. */
+function ChallengePanel({ slug, body }: { slug: string; body: unknown }) {
+  const c = (body as { challenge?: ClaimsChallenge } | null)?.challenge;
+  if (!c) return null;
+  let pretty = c.claims;
+  try {
+    if (c.claims) pretty = JSON.stringify(JSON.parse(c.claims), null, 2);
+  } catch {
+    // keep the raw text
+  }
+  return (
+    <div className="mb-3 space-y-2">
+      <Alert tone="amber" title={`Claims challenge from Graph (${c.error ?? 'no error code'})`}>
+        The access token has not expired, but Graph no longer accepts it. With CAE this usually means the user's sessions were revoked, the account was disabled, the password changed, or the IP no longer matches a Conditional Access location. An authentication context policy sends the same kind of challenge. The app must send the user back to sign in with the claims below.
+      </Alert>
+      {pretty ? (
+        <div>
+          <div className="text-xs font-semibold text-slate-600">Decoded claims (base64 in the WWW-Authenticate header)</div>
+          <pre className="mono overflow-x-auto rounded-lg bg-slate-900 p-2 text-xs text-slate-100">{pretty}</pre>
+        </div>
+      ) : (
+        <p className="text-xs text-slate-500">The header carried no claims parameter.</p>
+      )}
+      <a className="btn-primary btn-sm" href={`/oidc/${slug}/login${qs({ claims: c.claims ?? '', cp1: true })}`}>
+        Answer the challenge (sign in with these claims)
+      </a>
+    </div>
+  );
+}
+
+function CaeDrillCard({ slug, identity }: { slug: string; identity?: Identity }) {
+  return (
+    <Card title="Continuous access evaluation (CAE) drill">
+      <ol className="list-decimal space-y-1.5 pl-5 text-sm text-slate-700">
+        <li>
+          <a className="text-indigo-600 underline" href={`/oidc/${slug}/login${qs({ cp1: true, prompt: 'login' })}`}>
+            Sign in with cp1
+          </a>{' '}
+          (the client says it can handle claims challenges).
+          {identity && <span className="ml-1">{hasCp1(identity.oidc?.accessTokenClaims) ? <Badge tone="green">this session has cp1</Badge> : <Badge tone="slate">this session has no cp1</Badge>}</span>}
+        </li>
+        <li>
+          Check <b>Access token lifetime</b> in the session summary. A CAE token lives up to 28 hours instead of 60 to 90 minutes.
+        </li>
+        <li>
+          Call <b>Graph /me</b>. It works.
+        </li>
+        <li>
+          Revoke the user's sessions in the Entra admin center: Users → the user → <b>Revoke sessions</b>. Use a <code>tb-</code> test user.
+        </li>
+        <li>
+          Wait a few minutes, then call <b>Graph /me</b> again. Expect <code>401</code> with <code>error="insufficient_claims"</code>. The Call results tab decodes the challenge.
+        </li>
+        <li>
+          Press <b>Answer the challenge</b>. Entra asks the user to sign in again, and Graph accepts the new token.
+        </li>
+      </ol>
+      <p className="mt-2 text-xs text-slate-500">
+        Without cp1 the same revocation goes unnoticed until the token expires. Graph enforces critical events and IP-based Conditional Access locations (IP ranges only); Exchange, SharePoint and Teams enforce more. Guest users are not covered. TrustBench only reads here: it never revokes sessions for you.
+      </p>
     </Card>
   );
 }

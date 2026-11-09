@@ -12,6 +12,7 @@ import { lookupAadsts } from '../dictionaries/aadsts.ts';
 import { getDrills } from '../drills.ts';
 import { safeDecodeJwt } from '../tools/jwt.ts';
 import { describeOidcError, getOidcConfiguration } from './client.ts';
+import { CP1, mergeClaims, parseClaimsChallenge } from './claims.ts';
 
 const ui = (slug: string, extra = '') => `/test/oidc?conn=${encodeURIComponent(slug)}${extra}`;
 const LOGIN_OPTIONS = ['prompt', 'login_hint', 'domain_hint', 'max_age', 'response_mode', 'scope', 'acr_values', 'claims', 'ui_locales'] as const;
@@ -76,6 +77,15 @@ export function oidcRouter() {
     const mode = q.response_mode || conn.config.responseMode;
     if (mode && mode !== 'query') params.response_mode = mode;
     for (const k of LOGIN_OPTIONS) if (q[k] && k !== 'scope' && k !== 'response_mode') params[k] = String(q[k]);
+    // cp1 = "this client can handle claims challenges". Entra then issues CAE access tokens (long-lived, revocable in near real time).
+    if (q.cp1 === '1') {
+      try {
+        params.claims = mergeClaims(params.claims, CP1);
+      } catch (e: any) {
+        const ev = errorEvent(slug, 'oidc.authorize', `The claims parameter is not valid JSON: ${e.message}`, { claims: params.claims });
+        return res.redirect(ui(slug, `&status=error&event=${ev.id}`));
+      }
+    }
     // Entra refresh tokens can be redeemed for any consented API later. Other IdPs only narrow scopes on refresh,
     // so the API scope has to be part of the sign-in request for the OAuth 2.0 page to work.
     const wantApiScope = q.include_api_scope === '1' || (q.include_api_scope !== '0' && !getProvider(conn.provider).oidc.capabilities.refreshUpscope);
@@ -281,13 +291,30 @@ export function oidcRouter() {
     if (!path) return res.status(404).json({ error: 'unknown Graph call' });
     const resp = await fetch(`https://graph.microsoft.com${path}`, { headers: { authorization: `Bearer ${identity.oidc.accessToken}` } });
     const body = await resp.json().catch(() => null);
-    trace({ protocol: 'oidc', connection: slug, step: 'graph.call', direction: 'out', level: resp.ok ? 'success' : 'error', summary: `GET graph.microsoft.com${path} → ${resp.status}`, payload: { status: resp.status, body } });
+    // A CAE or authentication-context claims challenge: 401 + WWW-Authenticate with error="insufficient_claims" and base64 claims.
+    const challenge = resp.status === 401 ? parseClaimsChallenge(resp.headers.get('www-authenticate')) : null;
+    trace({
+      protocol: 'oidc',
+      connection: slug,
+      step: challenge ? 'graph.claims_challenge' : 'graph.call',
+      direction: 'out',
+      level: resp.ok ? 'success' : 'error',
+      summary: challenge
+        ? `GET graph.microsoft.com${path} → 401 claims challenge (${challenge.error ?? 'no error code'}): the token was revoked or does not meet a policy; sign in again with the requested claims`
+        : `GET graph.microsoft.com${path} → ${resp.status}`,
+      payload: { status: resp.status, body, ...(challenge ? { wwwAuthenticate: resp.headers.get('www-authenticate'), challenge } : {}) },
+    });
     if (resp.ok && req.params.what === 'memberOf' && Array.isArray((body as any)?.value)) {
       identity.groups = (body as any).value.map((g: any) => g.id);
       identity.notes = [...(identity.notes ?? []), `Loaded ${identity.groups.length} groups from Graph (overage resolution).`];
       putIdentity(req, identity);
     }
-    res.status(resp.ok ? 200 : resp.status).json({ status: resp.status, body, hint: resp.status === 403 ? 'Graph returned 403: the token lacks the needed delegated permission (memberOf needs GroupMember.Read.All or Directory.Read.All with consent).' : undefined });
+    const hint = challenge
+      ? 'Graph sent a claims challenge. With CAE this means the session was revoked (or an IP policy no longer matches) before the token expired. Send the user back to sign in with these claims.'
+      : resp.status === 403
+        ? 'Graph returned 403: the token lacks the needed delegated permission (memberOf needs GroupMember.Read.All or Directory.Read.All with consent).'
+        : undefined;
+    res.status(resp.ok ? 200 : resp.status).json({ status: resp.status, body, challenge: challenge ?? undefined, hint });
   });
 
   return r;

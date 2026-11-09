@@ -517,6 +517,7 @@ const ROLE = {
   securityReader: '5d6b6bb7-de71-4623-b4af-96380a352509',
   securityAdmin: '194ae4cb-b126-40b2-bd5b-6091b380977d',
   globalReader: 'f2ef992c-3afb-46b9-b7cf-a126ee74c451',
+  caAdmin: 'b1be1c3e-b65d-4f19-8427-f6fa0d97feb9',
 };
 
 export type FeatureCheck = { id: string; label: string; status: 'ok' | 'maybe' | 'no'; need: string; detail: string };
@@ -533,8 +534,9 @@ export async function preflight() {
   const tenant = org?.value?.[0];
   const has = (...ids: string[]) => roles.some((r) => ids.includes(r.roleTemplateId));
   const ga = has(ROLE.globalAdmin);
-  const check = (id: string, label: string, scopes: string[], roleOk: boolean, need: string, maybeNote: string): FeatureCheck => {
-    const missing = scopes.filter((s) => !hasScope(s));
+  // A scope entry may list alternatives: ['Policy.Read.ConditionalAccess', 'Policy.Read.All'] means either one.
+  const check = (id: string, label: string, scopes: Array<string | string[]>, roleOk: boolean, need: string, maybeNote: string): FeatureCheck => {
+    const missing = scopes.filter((s) => !hasScope(...(Array.isArray(s) ? s : [s]))).map((s) => (Array.isArray(s) ? s.join(' or ') : s));
     if (missing.length) return { id, label, status: 'no', need, detail: `The token is missing ${missing.join(', ')}. Add the delegated permission to the setup app, grant consent, and sign in again.` };
     if (ga || roleOk) return { id, label, status: 'ok', need, detail: 'Your role and the token allow it.' };
     return { id, label, status: 'maybe', need, detail: maybeNote };
@@ -547,6 +549,7 @@ export async function preflight() {
     check('groups', 'Create lab groups and change membership', ['Group.ReadWrite.All'], has(ROLE.groupsAdmin, ROLE.userAdmin), 'Groups Administrator or User Administrator', 'You can change groups you own only.'),
     check('scim', 'Configure SCIM provisioning', ['Synchronization.ReadWrite.All'], has(ROLE.appAdmin, ROLE.cloudAppAdmin, ROLE.hybridAdmin), 'Application Administrator or Cloud Application Administrator', 'Provisioning setup may be refused.'),
     check('signins', 'Read sign-in logs (sign-in debugger)', ['AuditLog.Read.All'], has(ROLE.reportsReader, ROLE.securityReader, ROLE.securityAdmin, ROLE.globalReader), 'Reports Reader, Security Reader or Global Reader, plus an Entra ID P1 licence', 'Sign-in logs need a reader role and Entra ID P1.'),
+    check('ca-read', 'See which Conditional Access policy applied (read-only)', ['AuditLog.Read.All', ['Policy.Read.ConditionalAccess', 'Policy.Read.All', 'Policy.ReadWrite.ConditionalAccess']], has(ROLE.globalReader, ROLE.securityReader, ROLE.securityAdmin, ROLE.caAdmin), 'Global Reader, Security Reader, Security Administrator or Conditional Access Administrator', 'Without one of these roles Graph leaves out the per-policy list; you still see the overall Conditional Access status.'),
   ];
   return {
     tenant: { id: tenant?.id ?? admin.tenantId, name: tenant?.displayName ?? '', defaultDomain: tenant?.verifiedDomains?.find((d: any) => d.isDefault)?.name ?? '' },

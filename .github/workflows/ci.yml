@@ -1,0 +1,116 @@
+# CI: fast checks on every push and pull request; the offline e2e suite against the Docker stack.
+# Nothing here touches an Entra tenant: the stack runs with the Keycloak "test" profile only.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Typecheck, unit tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            apps/server/package-lock.json
+            apps/web/package-lock.json
+            apps/lab-api/package-lock.json
+            apps/krb-app/package-lock.json
+
+      - name: Server - install
+        working-directory: apps/server
+        run: npm ci
+      - name: Server - typecheck
+        working-directory: apps/server
+        run: npm run typecheck
+      - name: Server - unit tests
+        working-directory: apps/server
+        run: npm test
+
+      - name: Web - install
+        working-directory: apps/web
+        run: npm ci
+      - name: Web - typecheck
+        working-directory: apps/web
+        run: npm run typecheck
+      - name: Web - build
+        working-directory: apps/web
+        run: npm run build
+
+      - name: Kerberos agent - input validation tests
+        working-directory: apps/krb-client
+        run: node --test validate.test.ts
+
+      - name: Azure CLI agent - syntax
+        run: python3 -m py_compile apps/entra-cli/agent.py
+
+  e2e:
+    name: End-to-end (offline, Keycloak + KDC)
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: tests/e2e/package-lock.json
+
+      - name: Lab settings (example values only)
+        run: cp .env.example .env
+
+      - name: Start the stack with Keycloak
+        run: docker compose --profile test up -d --build --wait --wait-timeout 300
+
+      - name: Wait until Keycloak answers through the lab
+        run: |
+          for i in $(seq 1 60); do
+            if curl -skf https://localhost:8443/api/services | grep -q '"name":"keycloak[^"]*","ok":true'; then echo "ready"; exit 0; fi
+            sleep 5
+          done
+          curl -sk https://localhost:8443/api/services || true
+          exit 1
+
+      - name: Install Playwright
+        working-directory: tests/e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run e2e
+        working-directory: tests/e2e
+        run: npx playwright test
+
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            tests/e2e/playwright-report
+            tests/e2e/test-results
+          retention-days: 7
+
+      - name: Container logs on failure
+        if: failure()
+        run: docker compose --profile test logs --no-color --tail 200
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose --profile test down -v

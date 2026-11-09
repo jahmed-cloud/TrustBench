@@ -20,7 +20,7 @@ const ZERO = '00000000-0000-0000-0000-000000000000';
  * `p1: false` emulates a tenant without Entra ID P1: assigning a group to an app role is refused.
  * (The wording of Entra's real error is not reproduced; TrustBench does not depend on it.)
  */
-export function createFakeGraph(opts: { metadataCertBase64?: () => string; p1?: boolean } = {}) {
+export function createFakeGraph(opts: { metadataCertBase64?: () => string; p1?: boolean; signIns?: any[] } = {}) {
   const apps = new Map<string, Obj>();
   const sps = new Map<string, Obj>();
   const users = new Map<string, Obj>();
@@ -112,7 +112,7 @@ export function createFakeGraph(opts: { metadataCertBase64?: () => string; p1?: 
       throttle--;
       return new Response(JSON.stringify({ error: { code: 'TooManyRequests', message: 'Throttled' } }), { status: 429, headers: { 'retry-after': '1', 'content-type': 'application/json' } });
     }
-    const path = decodeURIComponent(url.pathname.replace(/^\/v1\.0/, ''));
+    const path = decodeURIComponent(url.pathname.replace(/^\/(v1\.0|beta)/, ''));
     const filter = url.searchParams.get('$filter') ?? '';
     const body = init.body ? JSON.parse(String(init.body)) : undefined;
     calls.push({ method, path, query: url.search, body });
@@ -334,7 +334,7 @@ export function createFakeGraph(opts: { metadataCertBase64?: () => string; p1?: 
       deleted.delete(seg[2]);
       return noContent();
     }
-    if (method === 'GET' && path === '/auditLogs/signIns') return list([]);
+    if (method === 'GET' && path === '/auditLogs/signIns') return list(opts.signIns ?? []);
 
     return err(400, 'FakeGraph_NotImplemented', `The fake Graph has no route for ${route}`);
   }

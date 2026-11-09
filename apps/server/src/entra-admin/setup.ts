@@ -187,6 +187,23 @@ async function addSecret(objectId: string, displayName: string) {
   return { secret: String(r.secretText), keyId: String(r.keyId) };
 }
 
+/**
+ * After Repair: removes the older secrets TrustBench made on a lab app (display name "trustbench ..."), keeping the
+ * one just saved. Without this every Repair leaves another valid, year-long secret behind. Secrets someone added by
+ * hand (any other name) are left alone. Runs only after the connections use the new secret.
+ */
+async function removeOlderLabSecrets(objectId: string, keepKeyId: string) {
+  await assertLabApp(objectId);
+  const app = await graph('GET', `/applications/${objectId}?$select=passwordCredentials`, undefined, { quiet: true });
+  let removed = 0;
+  for (const p of app?.passwordCredentials ?? []) {
+    if (p.keyId === keepKeyId || !/^trustbench\b/i.test(String(p.displayName ?? ''))) continue;
+    await graph('POST', `/applications/${objectId}/removePassword`, { keyId: p.keyId });
+    removed++;
+  }
+  return removed;
+}
+
 async function defaultDomain() {
   const org = await graph('GET', '/organization?$select=id,displayName,verifiedDomains', undefined, { quiet: true });
   const domains = org?.value?.[0]?.verifiedDomains ?? [];
@@ -276,12 +293,12 @@ export async function runSetup(ctx: JobContext, opts: SetupOptions = {}) {
     } else app = await graph('POST', '/applications', apiAppBody(graphIds));
     await graph('PATCH', `/applications/${app.id}`, { identifierUris: [`api://${app.appId}`] }, { waitForReplication: true });
     const sp = await ensureServicePrincipal(app.appId);
-    const { secret } = await addSecret(app.id, 'trustbench on-behalf-of');
+    const { secret, keyId: secretKeyId } = await addSecret(app.id, 'trustbench on-behalf-of');
     const full = await graph('GET', `/applications/${app.id}?$select=id,appId,api,appRoles`, undefined, { waitForReplication: true });
     const scope = (v: string) => full.api.oauth2PermissionScopes.find((s: any) => s.value === v)?.id as string;
     const role = (v: string) => full.appRoles.find((r: any) => r.value === v)?.id as string;
     note(`appId ${app.appId}, api://${app.appId}/Lab.Read and Lab.Write, app roles Lab.Read.All and Lab.Write.All`);
-    return { appId: String(app.appId), objectId: String(app.id), servicePrincipalId: String(sp.id), secret, scopeIds: { read: scope('Lab.Read'), write: scope('Lab.Write') }, roleIds: { readAll: role('Lab.Read.All') } };
+    return { appId: String(app.appId), objectId: String(app.id), servicePrincipalId: String(sp.id), secret, secretKeyId, scopeIds: { read: scope('Lab.Read'), write: scope('Lab.Write') }, roleIds: { readAll: role('Lab.Read.All') } };
   });
 
   // ---- web (OIDC)
@@ -420,7 +437,12 @@ export async function runSetup(ctx: JobContext, opts: SetupOptions = {}) {
     });
     const r = importBootstrap();
     invalidateOidc();
-    note(r.imported ? 'Connections "entra" and "entra-saml" now point at the new apps.' : String((r as any).reason));
+    let msg = r.imported ? 'Connections "entra" and "entra-saml" now point at the new apps.' : String((r as any).reason);
+    if (r.imported && opts.adopt) {
+      const removed = (await removeOlderLabSecrets(web.objectId, web.secretKeyId)) + (await removeOlderLabSecrets(api.objectId, api.secretKeyId));
+      if (removed) msg += ` Removed ${removed} older TrustBench secret(s) from the web and API apps.`;
+    }
+    note(msg);
   });
 
   await ctx.step('metadata', async (note) => {

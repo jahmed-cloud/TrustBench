@@ -64,6 +64,16 @@ test('admin gets an API token and calls the lab API (200), Graph-style misuse gi
   expect(ccCall.status, JSON.stringify(ccCall.body)).toBe(200);
 });
 
+test('cp1 is merged into the claims request; invalid claims JSON is refused before the redirect', async ({ request }) => {
+  const res = await request.get(`/oidc/keycloak/login?cp1=1&claims=${encodeURIComponent('{"id_token":{"auth_time":{"essential":true}}}')}`, { maxRedirects: 0 });
+  expect(res.status()).toBe(302);
+  const claims = JSON.parse(new URL(res.headers().location!).searchParams.get('claims')!);
+  expect(claims).toEqual({ id_token: { auth_time: { essential: true } }, access_token: { xms_cc: { values: ['cp1'] } } });
+
+  const bad = await request.get('/oidc/keycloak/login?cp1=1&claims=%7Bnot-json', { maxRedirects: 0 });
+  expect(bad.headers().location).toMatch(/\/test\/oidc\?conn=keycloak&status=error&event=\d+/);
+});
+
 test('user without roles is denied everywhere', async ({ page }) => {
   await page.context().clearCookies();
   await page.goto('/oidc/keycloak/login?prompt=login');

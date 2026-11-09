@@ -62,7 +62,7 @@ export type GraphOptions = {
   waitForReplication?: boolean;
   /** Do not write a trace event (polling calls). */
   quiet?: boolean;
-  /** Full URL instead of a v1.0 path (rarely needed). */
+  /** Full URL instead of a v1.0 path (for example a /beta call). */
   absolute?: boolean;
 };
 
@@ -93,7 +93,7 @@ export async function graph<T = any>(method: string, path: string, body?: unknow
       json = { raw: text.slice(0, 500) };
     }
     if (resp.ok) {
-      if (!opts.quiet) traceCall(method, path, resp.status, body, json, attempt);
+      if (!opts.quiet) traceCall(method, url, resp.status, body, json, attempt);
       return json as T;
     }
     const code = json?.error?.code ?? `HTTP ${resp.status}`;
@@ -108,20 +108,20 @@ export async function graph<T = any>(method: string, path: string, body?: unknow
       await transport.sleep(3000);
       continue;
     }
-    traceCall(method, path, resp.status, body, json, attempt, `${code}: ${message}`);
+    traceCall(method, url, resp.status, body, json, attempt, `${code}: ${message}`);
     throw new GraphError(resp.status, code, message, requestId);
   }
 }
 
-function traceCall(method: string, path: string, status: number, body: unknown, response: unknown, attempts: number, error?: string) {
-  const shortPath = path.split('?')[0];
+function traceCall(method: string, url: string, status: number, body: unknown, response: unknown, attempts: number, error?: string) {
+  const shortPath = url.replace(/^https:\/\/graph\.microsoft\.com\/v1\.0/, '').split('?')[0];
   trace({
     protocol: 'entra-admin',
     step: `graph.${method.toLowerCase()}`,
     direction: 'out',
     level: error ? 'error' : method === 'GET' ? 'info' : 'success',
     summary: `${method} ${shortPath} → ${status}${error ? ` (${error})` : ''}`,
-    payload: { method, url: `${GRAPH}${path}`, status, attempts, request: redact(body), response: redact(trimForTrace(response)) },
+    payload: { method, url, status, attempts, request: redact(body), response: redact(trimForTrace(response)) },
   });
 }
 

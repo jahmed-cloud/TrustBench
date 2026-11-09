@@ -144,6 +144,16 @@ describe('sign-in debugger', () => {
     expect(a.correlationId).toBe('0f1e2d3c-4b5a-6978-8091-a2b3c4d5e6f7');
   });
 
+  it('explains Conditional Access blocks and CAE claims challenges', async () => {
+    const blocked = await analyze('AADSTS53003: Access has been blocked by Conditional Access policies. The access policy does not allow token issuance.');
+    expect(blocked.findings[0]).toMatchObject({ id: 'AADSTS53003', status: 'fail' });
+    const tracked = await analyze('AADSTS530036: The refresh token is invalid due to authentication flow checks by Conditional Access.');
+    expect(tracked.findings[0]!.id).toBe('AADSTS530036');
+    expect(tracked.findings[0]!.label).toMatch(/authentication flows policy/);
+    const cae = await analyze('www-authenticate: Bearer realm="", authorization_uri="https://login.microsoftonline.com/common/oauth2/authorize", error="insufficient_claims", claims="eyJhY2Nlc3NfdG9rZW4iOnt9fQ=="');
+    expect(cae.findings.map((f) => f.label)).toContain('Claims challenge (CAE or authentication context)');
+  });
+
   it('explains an error callback', async () => {
     const a = await analyze('https://localhost:8443/oidc/entra/callback?error=access_denied&error_description=AADSTS50105%3A+The+signed+in+user+is+not+assigned+to+a+role');
     expect(a.summary).toBe('Error response: access_denied');
