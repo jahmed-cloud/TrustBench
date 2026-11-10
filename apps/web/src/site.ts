@@ -108,6 +108,17 @@ export const NAV: NavSection[] = [
           refs: [REF.bcp, REF.oidcCore],
         },
       },
+      {
+        to: '/about',
+        label: 'About',
+        icon: 'ⓘ',
+        blurb: 'Who builds TrustBench, and how to support it',
+        keywords: 'author contact sponsor support github website email',
+        help: {
+          intro: 'Who builds TrustBench and how to reach them.',
+          steps: ['The author card links to the website, GitHub and email.', '**Support this project** links to GitHub Sponsors. It opens in a new tab.'],
+        },
+      },
     ],
   },
   {

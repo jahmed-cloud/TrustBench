@@ -285,3 +285,12 @@ The Entra setup itself is unit-tested against an in-memory fake of Microsoft Gra
 | Entra ID admin: the Azure CLI card says the agent is not running | `docker compose --profile tools up -d entra-cli` |
 | A change or drill in Entra has no effect yet | Entra replicates changes within a minute or two. Wait, then sign in again with `prompt=login` |
 | SCIM step skipped during setup | Start the tunnel and run **Repair**, and use the setup app: Azure CLI tokens never have `Synchronization.ReadWrite.All` |
+
+## Support the Project
+
+If TrustBench helps you learn, test or troubleshoot single sign-on:
+
+- ♥ [Sponsor the project on GitHub](https://github.com/sponsors/jahmed-cloud)
+- ⭐ Star this repository so other SSO engineers can find it
+
+Built by Junaid Ahmed — [jahmed.cloud](https://jahmed.cloud)

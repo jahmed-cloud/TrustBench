@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { api, useApi, type State } from '../api.ts';
 import { NAV, pageFor } from '../site.ts';
+import { AUTHOR, EXTERNAL } from '../author.ts';
 import { Alert, Badge, PROTOCOL_TONE, Spinner, Toggle } from './ui.tsx';
 import { useTrace, useTraceEffect } from './trace.tsx';
 import { JobSteps, useEntraJob, type Job } from './job.tsx';
@@ -86,6 +87,12 @@ export function Layout({ children }: { children: ReactNode }) {
             </div>
           </header>
           <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 lg:px-6">{children}</main>
+          <footer className="border-t border-slate-200 px-4 py-3 text-center text-xs text-slate-500 lg:px-6">
+            Built by {AUTHOR.name} ·{' '}
+            <a className="text-indigo-600 hover:underline" href={AUTHOR.website} {...EXTERNAL}>
+              {AUTHOR.websiteLabel}
+            </a>
+          </footer>
         </div>
         {resetOpen && <ResetDialog onClose={() => setResetOpen(false)} hasOidc={identities.some((i) => i.protocol === 'oidc')} />}
         {palette.open && <CommandPalette onClose={() => palette.setOpen(false)} />}
@@ -153,6 +160,9 @@ function SideNav({ onSearch, onClose }: { onSearch: () => void; onClose?: () => 
         ))}
       </nav>
       <div className="space-y-1 border-t border-slate-200 px-4 py-3 text-xs text-slate-500">
+        <a className="inline-flex items-center gap-1.5 font-medium text-rose-600 hover:text-rose-700 hover:underline" href={AUTHOR.sponsor} {...EXTERNAL}>
+          <span aria-hidden>♥</span> Sponsor
+        </a>
         <div>
           <span className={`mr-1.5 inline-block h-2 w-2 rounded-full ${connected ? 'bg-emerald-500' : 'bg-slate-300'}`} />
           {connected ? 'Connected to lab server' : 'Connecting…'}
