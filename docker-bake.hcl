@@ -25,6 +25,7 @@ target "_common" {
     "org.opencontainers.image.source"  = "https://github.com/jahmed-cloud/TrustBench"
     "org.opencontainers.image.vendor" = "Junaid Ahmed"
     "org.opencontainers.image.url"    = "https://jahmed.cloud"
+    "org.opencontainers.image.licenses" = "MIT"
   }
 }
 

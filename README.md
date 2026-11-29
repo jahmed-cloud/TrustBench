@@ -334,6 +334,10 @@ The Entra setup itself is unit-tested against an in-memory fake of Microsoft Gra
 | A change or drill in Entra has no effect yet | Entra replicates changes within a minute or two. Wait, then sign in again with `prompt=login` |
 | SCIM step skipped during setup | Start the tunnel and run **Repair**, and use the setup app: Azure CLI tokens never have `Synchronization.ReadWrite.All` |
 
+## License
+
+TrustBench is released under the [MIT License](LICENSE). The Docker images also contain third-party software (Node.js and npm packages, Caddy, Keycloak, MIT Kerberos, Azure CLI) under their own licenses.
+
 ## Support the Project
 
 If TrustBench helps you learn, test or troubleshoot single sign-on:
