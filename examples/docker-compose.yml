@@ -1,0 +1,178 @@
+# TrustBench from Docker Hub: no clone and no build. Save this file in an empty folder, or copy it out of the
+# server image (it is inside it):
+#
+#   docker create --name tb-setup jahmed22/trustbench-server
+#   docker cp tb-setup:/app/docker-compose.yml .
+#   docker rm tb-setup
+#
+# Then, in that folder:
+#
+#   docker compose up -d                          # lab at https://localhost:8443
+#   docker compose --profile test up -d           # + Keycloak, the offline practice IdP (http://localhost:8180)
+#   docker compose --profile tools up -d          # + Azure CLI agent for the Entra ID admin page (device code)
+#   docker compose --profile tunnel up -d         # + public HTTPS URL for SCIM from Entra (cloudflared quick tunnel)
+#   docker compose pull && docker compose up -d   # update to the latest images
+#
+# Everything listens on 127.0.0.1 only. The defaults below are lab values; put your own in a .env file next to
+# this one (same names as .env.example in the repo). Entra apps are created from the GUI (Set up → Entra ID admin).
+# Images: https://hub.docker.com/u/jahmed22 (built from docker-bake.hcl in the repo, for amd64 and arm64).
+
+name: trustbench
+
+x-internal: &internal
+  INTERNAL_TOKEN: ${INTERNAL_TOKEN:-trustbench-internal-dev-token}
+  SERVER_INTERNAL_URL: http://server:3000
+
+x-krb: &krb
+  KRB_REALM: ${KRB_REALM:-LAB.LOCAL}
+  KRB_ALICE_PASSWORD: ${KRB_ALICE_PASSWORD:-Alice-Lab-Pass1}
+  KRB_BOB_PASSWORD: ${KRB_BOB_PASSWORD:-Bob-Lab-Pass1}
+  KRB_CAROL_PASSWORD: ${KRB_CAROL_PASSWORD:-Carol-Lab-Pass1}
+
+services:
+  # HTTPS front door: https://localhost:8443 (Caddy with the TrustBench Caddyfile built in)
+  proxy:
+    image: ${TRUSTBENCH_REGISTRY:-docker.io/jahmed22}/trustbench-proxy:${TRUSTBENCH_TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${LAB_PORT:-8443}:8443"
+    volumes:
+      - caddy-data:/data
+    depends_on:
+      server:
+        condition: service_healthy
+    networks: [labnet]
+
+  # Lab console (React UI) + protocol engines (OIDC, OAuth2, SAML, SCIM, RBAC, trace). The labs are built in.
+  server:
+    image: ${TRUSTBENCH_REGISTRY:-docker.io/jahmed22}/trustbench-server:${TRUSTBENCH_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      <<: [*internal, *krb]
+      PUBLIC_BASE_URL: https://localhost:${LAB_PORT:-8443}
+      SESSION_SECRET: ${SESSION_SECRET:-}
+      DATA_DIR: /data
+      LABS_DIR: /app/labs
+      BOOTSTRAP_DIR: /bootstrap
+      LAB_API_URL: http://lab-api:4000
+      KRB_CLIENT_URL: http://krb-client:7000
+      KDC_AGENT_URL: http://kdc:7001
+      KRB_APP_URL: http://krb-app.lab.local:8088
+      CLOUDFLARED_METRICS_URL: http://cloudflared:2000
+      KEYCLOAK_BROWSER_URL: http://localhost:8180
+      KEYCLOAK_BACKCHANNEL_URL: http://keycloak:8080
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      ENTRA_TENANT_ID: ${ENTRA_TENANT_ID:-}
+      ENTRA_CLIENT_ID: ${ENTRA_CLIENT_ID:-}
+      ENTRA_CLIENT_SECRET: ${ENTRA_CLIENT_SECRET:-}
+      ENTRA_API_APP_ID: ${ENTRA_API_APP_ID:-}
+      ENTRA_API_CLIENT_SECRET: ${ENTRA_API_CLIENT_SECRET:-}
+      ENTRA_SAML_APP_ID: ${ENTRA_SAML_APP_ID:-}
+      SCIM_TOKEN: ${SCIM_TOKEN:-}
+    volumes:
+      - lab-data:/data
+      - bootstrap:/bootstrap
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks: [labnet, krbnet]
+
+  # Protected resource API for the OAuth2 / RBAC labs (scopes, app roles, on-behalf-of)
+  lab-api:
+    image: ${TRUSTBENCH_REGISTRY:-docker.io/jahmed22}/trustbench-lab-api:${TRUSTBENCH_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      <<: *internal
+    networks: [labnet]
+
+  # ---------------- Kerberos lab (realm LAB.LOCAL) ----------------
+  kdc:
+    image: ${TRUSTBENCH_REGISTRY:-docker.io/jahmed22}/trustbench-kdc:${TRUSTBENCH_TAG:-latest}
+    restart: unless-stopped
+    init: true
+    environment:
+      <<: [*internal, *krb]
+      KRB_MASTER_PASSWORD: ${KRB_MASTER_PASSWORD:-lab-master-key}
+    volumes:
+      - krb-db:/var/lib/krb5kdc
+      - krb-keytabs:/keytabs
+    networks:
+      krbnet:
+        aliases: [kdc.lab.local]
+
+  krb-app:
+    image: ${TRUSTBENCH_REGISTRY:-docker.io/jahmed22}/trustbench-krb-app:${TRUSTBENCH_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      <<: *internal
+      KRB5_KTNAME: FILE:/keytabs/http.keytab
+      KRB_SERVICE: HTTP@krb-app.lab.local
+    volumes:
+      - krb-keytabs:/keytabs:ro
+    depends_on: [kdc]
+    networks:
+      krbnet:
+        aliases: [krb-app.lab.local, krb-app-alias.lab.local]
+
+  krb-client:
+    image: ${TRUSTBENCH_REGISTRY:-docker.io/jahmed22}/trustbench-krb-client:${TRUSTBENCH_TAG:-latest}
+    restart: unless-stopped
+    init: true
+    environment:
+      <<: *internal
+    depends_on: [kdc]
+    networks:
+      krbnet:
+        aliases: [workstation.lab.local]
+
+  # ---------------- Optional profiles ----------------
+  # Public HTTPS URL for the SCIM endpoint (Entra provisioning must reach it from the internet)
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    profiles: [tunnel]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --metrics 0.0.0.0:2000 --url http://proxy:8081
+    depends_on: [proxy]
+    networks: [labnet]
+
+  # Offline practice IdP (OIDC + SAML) with the TrustBench realm built in
+  keycloak:
+    image: ${TRUSTBENCH_REGISTRY:-docker.io/jahmed22}/trustbench-keycloak:${TRUSTBENCH_TAG:-latest}
+    profiles: [test]
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "127.0.0.1:8180:8080"
+    networks: [labnet]
+
+  # Optional Azure CLI sign-in for the Entra ID admin page (device code)
+  entra-cli:
+    image: ${TRUSTBENCH_REGISTRY:-docker.io/jahmed22}/trustbench-entra-cli:${TRUSTBENCH_TAG:-latest}
+    profiles: [tools]
+    restart: unless-stopped
+    environment:
+      <<: *internal
+    volumes:
+      - azure-cli-profile:/root/.azure
+    networks: [labnet]
+
+networks:
+  labnet: {}
+  krbnet: {}
+
+volumes:
+  caddy-data: {}
+  lab-data: {}
+  bootstrap: {}
+  krb-db: {}
+  krb-keytabs: {}
+  azure-cli-profile: {}

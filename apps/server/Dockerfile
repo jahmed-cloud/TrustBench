@@ -20,6 +20,8 @@ COPY apps/server/package.json apps/server/package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 COPY apps/server/src ./src
 COPY labs ./labs
+# The no-clone compose file travels with the public image: docker cp <container>:/app/docker-compose.yml .
+COPY examples/docker-compose.yml ./docker-compose.yml
 COPY --from=web /web/dist ./public
 RUN mkdir -p /data /bootstrap && chown node:node /data /bootstrap
 USER node

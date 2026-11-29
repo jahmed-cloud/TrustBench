@@ -21,7 +21,45 @@ It also includes **26 guided labs** with automatic progress checks, break-it dri
 
 ## Quick start
 
-Requirements: Docker Desktop (Compose v2). Node is only needed for development and the e2e tests.
+Requirements: Docker Desktop with Compose v2 (Windows, macOS on Intel or Apple silicon, or Linux). Two ways in:
+
+### A. From Docker Hub (no clone, no build)
+
+The images are public on Docker Hub ([jahmed22/trustbench-*](https://hub.docker.com/u/jahmed22)), for amd64 and arm64. The compose file is inside the server image. In an empty folder, copy it out:
+
+```bash
+docker create --name tb-setup jahmed22/trustbench-server
+```
+
+```bash
+docker cp tb-setup:/app/docker-compose.yml .
+```
+
+```bash
+docker rm tb-setup
+```
+
+Then start the lab with the offline Keycloak:
+
+```bash
+docker compose --profile test up -d
+```
+
+Open **https://localhost:8443** and accept the certificate warning once (Caddy's local CA; the root is at `/data/caddy/pki/authorities/local/root.crt` in the `proxy` container if you want to trust it).
+
+| Want | Command |
+|---|---|
+| The lab only (Entra ID, no Keycloak) | `docker compose up -d` |
+| Add the Azure CLI agent for the Entra admin page | `docker compose --profile test --profile tools up -d` |
+| A public URL for SCIM from Entra | add `--profile tunnel` |
+| Update to the newest images | `docker compose pull`, then `up -d` again |
+| Pin a release instead of `latest` | `TRUSTBENCH_TAG=2026.11.26` in a `.env` file next to the compose file |
+| Stop, keep the data | `docker compose down` |
+| Remove everything, data included | `docker compose --profile test --profile tools --profile tunnel down -v` |
+
+Lab settings (Keycloak admin password, Kerberos passwords, Entra IDs) are environment variables with lab defaults; override them in that `.env` file (same names as [.env.example](.env.example)).
+
+### B. From source
 
 ```bash
 cp .env.example .env
@@ -36,6 +74,8 @@ Open **https://localhost:8443**. The certificate comes from a local CA that Cadd
 ```powershell
 .\scripts\trust-ca.ps1
 ```
+
+Node is only needed for development and the e2e tests. Maintainers publish the images with `docker buildx bake -f docker-bake.hcl --builder desktop-linux --push` ([docker-bake.hcl](docker-bake.hcl); the steps are in [docs/testing.md](docs/testing.md)).
 
 ### Finding your way around
 

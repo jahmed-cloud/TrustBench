@@ -30,6 +30,9 @@ Things to remember between work sessions. Each entry says what is true and why i
 
 ## Build and tooling gotchas
 
+- **Docker Hub:** the owner is logged in as `jahmed22` (Docker Desktop credential store); images are public `docker.io/jahmed22/trustbench-*` (releases `2026.11.10`, `2026.11.26`). The GitHub repo is private, so the no-clone compose file ships inside the server image at `/app/docker-compose.yml`; keep `examples/docker-compose.yml` and that COPY in `apps/server/Dockerfile` together. A multi-image push that fails part-way leaves the other repos pushed: check with `curl -s https://hub.docker.com/v2/namespaces/jahmed22/repositories` and re-run bake for the missing target only. Use `--builder desktop-linux` (containerd image store, multi-platform); the active builder on this host is `arg-builder` (from another project); leave it as it is. `examples/docker-compose.yml` uses the same project name `trustbench` and volume names as the dev compose, so switching between them keeps the lab data and the Azure CLI sign-in.
+- **Docker Desktop crashed at start once** on a stale AF_UNIX socket `%LOCALAPPDATA%\docker-secrets-engine\engine.sock` (Windows cannot open or delete it: error 1920). Killing Docker Desktop and starting it again got past it.
+
 - **Tailwind 4:** `@apply` only accepts utilities, not your own component classes. The `btn-*` variants each inline the base utilities.
 - **React 19 types:** `JSX.Element` is not global; use `ReactNode`.
 - **Node 24** runs `.ts` directly (type stripping). Imports need the `.ts` extension. No enums or namespaces.
@@ -57,4 +60,6 @@ cd apps/server && npx vitest run                 # unit tests
 cd apps/web && npx tsc --noEmit -p .             # web typecheck
 cd apps/krb-client && node --test validate.test.ts   # Kerberos agent
 docker compose --profile tools up -d entra-cli   # optional Azure CLI agent
+docker buildx bake -f docker-bake.hcl --builder desktop-linux --set "*.platform=linux/amd64" --load   # all 8 images, local test
+TAG=2026.11.26 docker buildx bake -f docker-bake.hcl --builder desktop-linux --push   # publish latest + TAG, amd64 + arm64 (use the day's date)
 ```

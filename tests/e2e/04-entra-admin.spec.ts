@@ -3,6 +3,9 @@
 import { expect, test } from '@playwright/test';
 
 test.beforeAll(async ({ request }) => {
+  // Ask the Azure CLI agent first: if it holds a sign-in, the server adopts it as the admin (as the page would),
+  // and that must happen before deciding to skip. Otherwise a server restart makes the first test adopt it mid-run.
+  await request.get('/api/entra-admin/cli/status');
   const s = await (await request.get('/api/entra-admin/status')).json();
   test.skip(s.admin?.signedIn, 'An Entra admin is signed in to this lab; these tests expect no admin.');
 });

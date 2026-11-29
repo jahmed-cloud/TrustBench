@@ -58,6 +58,7 @@ Status as of 2026-11-09. `[x]` done, `[~]` in progress, `[ ]` to do. Details for
   - Fixed: the Entra joiner now refuses up front when `tb-jml@<domain>` exists without the TrustBench marker (it used to fail later on a duplicate UPN)
   - A KDC agent outage during a step is a 503 that names the cause, not "fetch failed"
   - e2e now asserts the sign-in, roles, SCIM and Kerberos checks after every JML step, against the real Keycloak and KDC
+- [x] 2026-11-10 / 2026-11-26 **Docker Hub images**: eight public images `docker.io/jahmed22/trustbench-*` (amd64 + arm64) from `docker-bake.hcl`; `examples/docker-compose.yml` runs the lab without a clone and is also inside the server image (`/app/docker-compose.yml`, copied out with `docker cp`, since the GitHub repo is private); proxy and Keycloak images carry the Caddyfile and realm; CI checks both compose files and the bake file. Releases: `2026.11.10` (lab-api failed in the first run, log lost; pushed on retry), `2026.11.26` (compose file in the server image) = `latest`. README quick start leads with the Docker Hub route
 - [x] 2026-11-09 **CI, CA sign-in logs, CAE drill, first tenant fixes**
   - GitHub Actions: unit, typecheck, build, Kerberos agent, e2e with Keycloak (no tenant)
   - Sign-in debugger reads Graph beta: per-policy CA results incl. report-only, methods used, protocol, auth context; read-only `Policy.Read.ConditionalAccess` added to the setup app and preflight

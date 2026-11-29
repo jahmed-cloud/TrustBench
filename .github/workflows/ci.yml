@@ -59,6 +59,12 @@ jobs:
       - name: Azure CLI agent - syntax
         run: python3 -m py_compile apps/entra-cli/agent.py
 
+      - name: Compose files and image bake file are valid
+        run: |
+          docker compose --profile test --profile tools --profile tunnel config -q
+          docker compose -f examples/docker-compose.yml --profile test --profile tools --profile tunnel config -q
+          docker buildx bake -f docker-bake.hcl --print > /dev/null
+
   e2e:
     name: End-to-end (offline, Keycloak + KDC)
     needs: checks
