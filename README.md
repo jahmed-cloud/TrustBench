@@ -2,6 +2,8 @@
 
 A Docker-based workbench for SSO engineers. Use it to **configure** single sign-on against Microsoft Entra ID (plus an offline Keycloak), **run** every flow, and **see** what goes over the wire. Break things on purpose, read the error, fix it, then reset with one click.
 
+![TrustBench dashboard: a test page per protocol, the connections, Entra ID admin status, guided-lab progress and the lab services](docs/images/dashboard.png)
+
 | Protocol | What you can do |
 |---|---|
 | **OpenID Connect** | Auth code + PKCE sign-in; ID/access token inspector with claim explanations; refresh; UserInfo and Graph calls; local, RP-initiated and front-channel logout; `prompt`/`login_hint`/`max_age`/`form_post` options; client secret or certificate (`private_key_jwt`) |
@@ -16,6 +18,28 @@ A Docker-based workbench for SSO engineers. Use it to **configure** single sign-
 It also includes **26 guided labs** with automatic progress checks, break-it drills, a live **protocol trace** (exported with secrets redacted), a **sign-in debugger** (paste an error page, callback URL, token, SAML message or trace event), a **flow designer** (which protocol and grant for which app), offline **decoder tools** (JWT, SAML, AADSTS/Kerberos error lookup), and **one-click reset**.
 
 > ⚠️ Training lab. It binds to `127.0.0.1` only. Use test tenants and test accounts, never production apps.
+
+## Screenshots
+
+<table>
+<tr>
+<td width="50%"><a href="docs/images/openid-connect.png"><img src="docs/images/openid-connect.png" alt="OpenID Connect page signed in with the offline Keycloak: token summary with roles and scopes, sign-in options and break-it drills"></a><br><b>OpenID Connect</b>: sign in with PKCE, then read the decoded tokens, roles and scopes. Break-it drills sit beside them.</td>
+<td width="50%"><a href="docs/images/saml.png"><img src="docs/images/saml.png" alt="SAML 2.0 page after an SP-initiated sign-in: every validation check of the assertion as a checklist"></a><br><b>SAML 2.0</b>: every check on the assertion as a checklist (destination, issuer, signature, audience, time window, NameID).</td>
+</tr>
+<tr>
+<td><a href="docs/images/entra-admin.png"><img src="docs/images/entra-admin.png" alt="Entra ID admin page: connect with your own setup app or the Azure CLI device code, with the permissions each feature needs"></a><br><b>Entra ID admin</b>: connect an admin of your test tenant, then create and configure every app with one button.</td>
+<td><a href="docs/images/sign-in-debugger.png"><img src="docs/images/sign-in-debugger.png" alt="Sign-in debugger explaining AADSTS50011 with the cause, the fix and a link to the setting"></a><br><b>Sign-in debugger</b>: paste an AADSTS error, a callback URL, a token or a SAML message and get the cause and the fix.</td>
+</tr>
+<tr>
+<td><a href="docs/images/flow-designer.png"><img src="docs/images/flow-designer.png" alt="Flow designer recommending the device authorization grant for a device without a browser, with the message sequence"></a><br><b>Flow designer</b>: describe the app and get the protocol and grant, the message sequence and what to configure in Entra ID.</td>
+<td><a href="docs/images/guided-labs.png"><img src="docs/images/guided-labs.png" alt="Guided labs grouped by protocol, each with level, duration and progress checks"></a><br><b>Guided labs</b>: 26 step-by-step labs whose progress checks run automatically.</td>
+</tr>
+<tr>
+<td colspan="2"><a href="docs/images/protocol-trace.png"><img src="docs/images/protocol-trace.png" alt="Protocol trace listing the SAML and OIDC sign-ins step by step, with filters and a redacted export"></a><br><b>Protocol trace</b>: every redirect, token, assertion, Kerberos ticket and SCIM call in order. The export hides secrets.</td>
+</tr>
+</table>
+
+The screenshots come from a lab with no tenant connected, signed in as the Keycloak practice user `kc-admin`. To retake them, see [docs/testing.md](docs/testing.md#screenshots).
 
 ---
 

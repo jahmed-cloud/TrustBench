@@ -21,6 +21,18 @@ The lifecycle unit tests replace the global `fetch` with one that sends the KDC 
 - A cleared setting read back as `null` instead of its fallback.
 - A half-finished setup left an untagged SAML app behind.
 
+## Screenshots
+
+The README images in `docs/images/` come from `tests/e2e/screenshots.mjs`. The repo is public, so take them from a **throwaway lab with no tenant**, never from your own lab (its volumes hold the tenant setup):
+
+1. Stop your lab (`docker compose stop`). The throwaway lab needs the same ports.
+2. `docker compose -p tbshots --env-file .env.example --profile test up -d --build`. This gives fresh volumes with lab defaults only.
+3. `cd tests/e2e && node screenshots.mjs`. It resets the lab, imports the Keycloak SAML metadata, signs in as the practice user `kc-admin` and saves eight 1440x900 PNGs. `FULL=1` takes whole pages instead, for choosing what to show.
+4. Look at every image before committing: only practice users, localhost URLs and lab placeholders.
+5. `docker compose -p tbshots --profile test down -v`, then start your lab again.
+
+2026-11-30: first set taken this way from `main` (`5736a7b`). Checked: no tenant, no real e-mail, no IDs.
+
 ## Manual: real Entra tenant
 
 Use a test tenant. You need Application Administrator (or Cloud Application Administrator) to create apps, Privileged Role Administrator or Global Administrator to grant admin consent, and User Administrator for test users.
