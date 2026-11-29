@@ -23,7 +23,7 @@ Status as of 2026-11-09. `[x]` done, `[~]` in progress, `[ ]` to do. Details for
   - [ ] **Step-up with authentication context.** A lab API endpoint that answers 401 + claims challenge for `acrs` `c1` unless the token carries it, so learners can wire an auth-context policy (for example phishing-resistant MFA for `c1`) and watch the step-up
   - [x] 2026-11-09 **Debugger patterns:** `AADSTS53003` (blocked by CA), `AADSTS530036` (refresh token protocol-tracked by an authentication-flows policy), CAE `insufficient_claims` bodies
   - [ ] **Lab:** *Test CA, phishing-resistant MFA and CAE on your own tenant*: authentication strength (report-only → on for `tb-viewer`), block device code flow (OAuth page card 3 → `AADSTS53003`), auth context step-up, CAE revocation. Prereqs: Entra ID P1 (P2 for risk), a passkey / FIDO2 key or Windows Hello for Business registered for the test user
-- [~] Optional: make the repo public, add CI (unit + e2e with Keycloak). CI added 2026-11-09 (`.github/workflows/ci.yml`); it touches no tenant. Repo stays private
+- [~] Optional: make the repo public, add CI (unit + e2e with Keycloak). CI added 2026-11-09 (`.github/workflows/ci.yml`); it touches no tenant. Repo public since 2026-11-30
 
 ## Done
 
@@ -59,6 +59,7 @@ Status as of 2026-11-09. `[x]` done, `[~]` in progress, `[ ]` to do. Details for
   - A KDC agent outage during a step is a 503 that names the cause, not "fetch failed"
   - e2e now asserts the sign-in, roles, SCIM and Kerberos checks after every JML step, against the real Keycloak and KDC
 - [x] 2026-11-10 / 2026-11-26 **Docker Hub images**: eight public images `docker.io/jahmed22/trustbench-*` (amd64 + arm64) from `docker-bake.hcl`; `examples/docker-compose.yml` runs the lab without a clone and is also inside the server image (`/app/docker-compose.yml`, copied out with `docker cp`, since the GitHub repo is private); proxy and Keycloak images carry the Caddyfile and realm; CI checks both compose files and the bake file. Releases: `2026.11.10` (lab-api failed in the first run, log lost; pushed on retry), `2026.11.26` (compose file in the server image) = `latest`. README quick start leads with the Docker Hub route
+- [x] 2026-11-30 **Repo public**: history scanned for secrets first (lab fixtures only); quick start, compose header, LinkedIn article and Docker Hub text now download the compose file from GitHub, with `docker cp` from the server image as the fallback
 - [x] 2026-11-09 **CI, CA sign-in logs, CAE drill, first tenant fixes**
   - GitHub Actions: unit, typecheck, build, Kerberos agent, e2e with Keycloak (no tenant)
   - Sign-in debugger reads Graph beta: per-policy CA results incl. report-only, methods used, protocol, auth context; read-only `Policy.Read.ConditionalAccess` added to the setup app and preflight

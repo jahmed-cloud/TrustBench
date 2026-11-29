@@ -4,7 +4,7 @@ Things to remember between work sessions. Each entry says what is true and why i
 
 ## Owner preferences
 
-- **Commits and pushes go out under the owner's name only:** `Junaid Ahmed <jahmed.cloud@outlook.com>`. No co-author or "generated with" lines. The repo is private unless the owner says otherwise.
+- **Commits and pushes go out under the owner's name only:** `Junaid Ahmed <jahmed.cloud@outlook.com>`. Author **and** committer (`git -c user.name=… -c user.email=… commit`, also for `pull --rebase`). No co-author or "generated with" lines. The repo is public since 2026-11-30: never commit secrets, tenant names or personal e-mail addresses.
 - Commit or push only when the owner asks.
 - Product name is **TrustBench**; the slug is `trustbench` (Compose project, Keycloak realm, Entra tag, cookie `trustbench_sid`, entity IDs `urn:trustbench:sp:*`). Generic names stay generic: roles `Lab.Admin/Editor/Viewer`, scopes `Lab.Read/Write`, the `lab-api` service, Kerberos realm `LAB.LOCAL`.
 
@@ -30,7 +30,7 @@ Things to remember between work sessions. Each entry says what is true and why i
 
 ## Build and tooling gotchas
 
-- **Docker Hub:** the owner is logged in as `jahmed22` (Docker Desktop credential store); images are public `docker.io/jahmed22/trustbench-*` (releases `2026.11.10`, `2026.11.26`). The GitHub repo is private, so the no-clone compose file ships inside the server image at `/app/docker-compose.yml`; keep `examples/docker-compose.yml` and that COPY in `apps/server/Dockerfile` together. A multi-image push that fails part-way leaves the other repos pushed: check with `curl -s https://hub.docker.com/v2/namespaces/jahmed22/repositories` and re-run bake for the missing target only. Use `--builder desktop-linux` (containerd image store, multi-platform); the active builder on this host is `arg-builder` (from another project); leave it as it is. `examples/docker-compose.yml` uses the same project name `trustbench` and volume names as the dev compose, so switching between them keeps the lab data and the Azure CLI sign-in.
+- **Docker Hub:** the owner is logged in as `jahmed22` (Docker Desktop credential store); images are public `docker.io/jahmed22/trustbench-*` (releases `2026.11.10`, `2026.11.26`). People download `examples/docker-compose.yml` from GitHub `main` (raw.githubusercontent.com), so change it only together with a Hub release that has the images it names. The same file ships inside the server image at `/app/docker-compose.yml` as the fallback (`docker cp`); keep that COPY in `apps/server/Dockerfile`. A multi-image push that fails part-way leaves the other repos pushed: check with `curl -s https://hub.docker.com/v2/namespaces/jahmed22/repositories` and re-run bake for the missing target only. Use `--builder desktop-linux` (containerd image store, multi-platform); the active builder on this host is `arg-builder` (from another project); leave it as it is. `examples/docker-compose.yml` uses the same project name `trustbench` and volume names as the dev compose, so switching between them keeps the lab data and the Azure CLI sign-in.
 - **Docker Desktop crashed at start once** on a stale AF_UNIX socket `%LOCALAPPDATA%\docker-secrets-engine\engine.sock` (Windows cannot open or delete it: error 1920). Killing Docker Desktop and starting it again got past it.
 
 - **Tailwind 4:** `@apply` only accepts utilities, not your own component classes. The `btn-*` variants each inline the base utilities.

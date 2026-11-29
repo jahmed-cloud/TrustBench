@@ -1,5 +1,9 @@
-# TrustBench from Docker Hub: no clone and no build. Save this file in an empty folder, or copy it out of the
-# server image (it is inside it):
+# TrustBench from Docker Hub: no clone and no build. Save this file in an empty folder:
+#
+#   curl -fsSLO https://raw.githubusercontent.com/jahmed-cloud/TrustBench/main/examples/docker-compose.yml
+#   (Windows PowerShell: curl.exe -fsSLO with the same URL)
+#
+# or copy it out of the server image, which carries the same file:
 #
 #   docker create --name tb-setup jahmed22/trustbench-server
 #   docker cp tb-setup:/app/docker-compose.yml .

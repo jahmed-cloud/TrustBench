@@ -5,7 +5,7 @@
 A Docker-based workbench where SSO engineers learn to **configure** single sign-on, **run** every flow and **see** what goes over the wire. You break things on purpose, read the error, fix it, and reset with one click.
 
 - **Owner:** Junaid Ahmed (GitHub `jahmed-cloud`)
-- **Repository:** https://github.com/jahmed-cloud/TrustBench (private), branch `main`
+- **Repository:** https://github.com/jahmed-cloud/TrustBench (public since 2026-11-30), branch `main`
 - **Local folder:** `C:\Users\jahmed\Desktop\Junaid\SSO-Testing app`
 - **Started:** 2026-11-07. Named TrustBench on 2026-11-08 (it was "SSO Lab" before).
 

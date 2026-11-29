@@ -25,24 +25,32 @@ Requirements: Docker Desktop with Compose v2 (Windows, macOS on Intel or Apple s
 
 ### A. From Docker Hub (no clone, no build)
 
-The images are public on Docker Hub ([jahmed22/trustbench-*](https://hub.docker.com/u/jahmed22)), for amd64 and arm64. The compose file is inside the server image. In an empty folder, copy it out:
+The images are public on Docker Hub ([jahmed22/trustbench-*](https://hub.docker.com/u/jahmed22)), for amd64 and arm64. All you need is one file, [examples/docker-compose.yml](examples/docker-compose.yml). In an empty folder, download it.
+
+macOS, Linux or Git Bash:
 
 ```bash
-docker create --name tb-setup jahmed22/trustbench-server
+curl -fsSLO https://raw.githubusercontent.com/jahmed-cloud/TrustBench/main/examples/docker-compose.yml
 ```
 
-```bash
-docker cp tb-setup:/app/docker-compose.yml .
-```
+Windows PowerShell:
 
-```bash
-docker rm tb-setup
+```powershell
+curl.exe -fsSLO https://raw.githubusercontent.com/jahmed-cloud/TrustBench/main/examples/docker-compose.yml
 ```
 
 Then start the lab with the offline Keycloak:
 
 ```bash
 docker compose --profile test up -d
+```
+
+No curl, or GitHub blocked on your network? The same file is inside the server image, so Docker alone can copy it out:
+
+```bash
+docker create --name tb-setup jahmed22/trustbench-server
+docker cp tb-setup:/app/docker-compose.yml .
+docker rm tb-setup
 ```
 
 Open **https://localhost:8443** and accept the certificate warning once (Caddy's local CA; the root is at `/data/caddy/pki/authorities/local/root.crt` in the `proxy` container if you want to trust it).
